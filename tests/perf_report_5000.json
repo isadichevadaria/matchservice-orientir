@@ -1,0 +1,9 @@
+{
+  "profiles": 5000,
+  "runs": 30,
+  "mean_s": 0.455,
+  "median_s": 0.439,
+  "p95_s": 0.543,
+  "max_s": 0.643,
+  "admissible": 1917
+}

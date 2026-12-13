@@ -1,0 +1,136 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
+rootdir: /srv
+plugins: anyio-4.16.0
+collecting ... collected 114 items
+
+tests/test_api.py::test_registration_requires_consent PASSED
+tests/test_api.py::test_registration_normalizes_name_and_hashes_password PASSED
+tests/test_api.py::test_roles_are_enforced PASSED
+tests/test_api.py::test_recommendations_satisfy_constraints PASSED
+tests/test_api.py::test_empty_result_returns_hint PASSED
+tests/test_api.py::test_invalid_input_rejected PASSED
+tests/test_api.py::test_double_booking_is_impossible PASSED
+tests/test_api.py::test_reject_frees_slot_and_offers_next_candidate PASSED
+tests/test_api.py::test_cancel_frees_slot PASSED
+tests/test_api.py::test_unverified_profile_hidden_until_review PASSED
+tests/test_api.py::test_specialist_cannot_add_slots_before_verification PASSED
+tests/test_booking_constraints.py::test_stale_recommendation_is_rejected_before_booking[changes0-\u0431\u044e\u0434\u0436\u0435\u0442] PASSED
+tests/test_booking_constraints.py::test_stale_recommendation_is_rejected_before_booking[changes1-\u0422\u0438\u043f \u0441\u043f\u0435\u0446\u0438\u0430\u043b\u0438\u0441\u0442\u0430] PASSED
+tests/test_booking_constraints.py::test_stale_recommendation_is_rejected_before_booking[changes2-\u0421\u0442\u0430\u0436 \u0441\u043f\u0435\u0446\u0438\u0430\u043b\u0438\u0441\u0442\u0430] PASSED
+tests/test_booking_constraints.py::test_stale_recommendation_is_rejected_before_booking[changes3-\u0424\u043e\u0440\u043c\u0430\u0442 \u0440\u0430\u0431\u043e\u0442\u044b] PASSED
+tests/test_booking_constraints.py::test_stale_recommendation_is_rejected_before_booking[changes4-\u043d\u0430 \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0435] PASSED
+tests/test_booking_constraints.py::test_current_profile_within_constraints_is_bookable[3000-5-5] PASSED
+tests/test_booking_constraints.py::test_current_profile_within_constraints_is_bookable[2500-12-5] PASSED
+tests/test_booking_constraints.py::test_current_profile_within_constraints_is_bookable[2500-0-None] PASSED
+tests/test_booking_constraints.py::test_current_profile_within_constraints_is_bookable[2500-0-0] PASSED
+tests/test_credential_documents.py::test_document_lifecycle_and_permissions PASSED
+tests/test_credential_documents.py::test_invalid_document_does_not_replace_existing[fake.pdf-<html>not a PDF</html>-400] PASSED
+tests/test_credential_documents.py::test_invalid_document_does_not_replace_existing[empty.pdf--400] PASSED
+tests/test_credential_documents.py::test_invalid_document_does_not_replace_existing[script.html-<script>alert(1)</script>-400] PASSED
+tests/test_credential_documents.py::test_invalid_document_does_not_replace_existing[fake.png-\x89PNG\r\n\x1a\ninvalid-400] PASSED
+tests/test_credential_documents.py::test_invalid_document_does_not_replace_existing[large.pdf-content4-413] PASSED
+tests/test_credential_documents.py::test_other_specialist_cannot_access_document PASSED
+tests/test_credential_documents.py::test_accepts_real_pdf PASSED
+tests/test_credential_documents.py::test_submission_requires_own_document PASSED
+tests/test_credential_documents.py::test_submission_rejects_missing_file_in_storage PASSED
+tests/test_credential_documents.py::test_migration_preserves_existing_data Миграции применены. Существующие данные сохранены.
+Миграции применены. Существующие данные сохранены.
+PASSED
+tests/test_credential_documents.py::test_migration_upgrades_old_credentials_table PASSED
+tests/test_demo_booking.py::test_payment_denied[None-404] PASSED
+tests/test_demo_booking.py::test_payment_denied[record1-404] PASSED
+tests/test_demo_booking.py::test_payment_denied[record2-409] PASSED
+tests/test_demo_booking.py::test_payment_denied[record3-409] PASSED
+tests/test_demo_booking.py::test_payment_accepted_and_idempotent PASSED
+tests/test_demo_booking.py::test_direction_rename PASSED
+tests/test_demo_booking.py::test_direction_type_change_denied PASSED
+tests/test_demo_integration.py::test_direction_update PASSED
+tests/test_demo_integration.py::test_demo_payment_lifecycle PASSED
+tests/test_experience_period.py::test_invalid_period[changes0-\u0423\u043a\u0430\u0436\u0438\u0442\u0435 \u043d\u0430\u0447\u0430\u043b\u043e] PASSED
+tests/test_experience_period.py::test_invalid_period[changes1-\u0423\u043a\u0430\u0436\u0438\u0442\u0435 \u043e\u043a\u043e\u043d\u0447\u0430\u043d\u0438\u0435] PASSED
+tests/test_experience_period.py::test_invalid_period[changes2-\u0434\u0430\u0442\u0430 \u043e\u043a\u043e\u043d\u0447\u0430\u043d\u0438\u044f \u0434\u043e\u043b\u0436\u043d\u0430 \u043e\u0442\u0441\u0443\u0442\u0441\u0442\u0432\u043e\u0432\u0430\u0442\u044c] PASSED
+tests/test_experience_period.py::test_invalid_period[changes3-\u0440\u0430\u043d\u044c\u0448\u0435 \u043d\u0430\u0447\u0430\u043b\u0430] PASSED
+tests/test_experience_period.py::test_invalid_period[changes4-\u043e\u0442 1950 \u0433\u043e\u0434\u0430] PASSED
+tests/test_experience_period.py::test_invalid_period[changes5-None] PASSED
+tests/test_experience_period.py::test_invalid_period[changes6-None] PASSED
+tests/test_experience_period.py::test_invalid_period[changes7-\u0432\u043c\u0435\u0441\u0442\u043e \u0433\u043e\u0434\u0430] PASSED
+tests/test_experience_period.py::test_invalid_period[changes8-\u0442\u043e\u043b\u044c\u043a\u043e \u0434\u043b\u044f \u043e\u043f\u044b\u0442\u0430] PASSED
+tests/test_experience_period.py::test_invalid_period[changes9-\u0442\u043e\u043b\u044c\u043a\u043e \u0434\u043b\u044f \u043e\u043f\u044b\u0442\u0430] PASSED
+tests/test_experience_period.py::test_invalid_period[changes10-\u0442\u043e\u043b\u044c\u043a\u043e \u0434\u043b\u044f \u043e\u043f\u044b\u0442\u0430] PASSED
+tests/test_experience_period.py::test_future_work_date_rejected[start_date] PASSED
+tests/test_experience_period.py::test_future_work_date_rejected[end_date] PASSED
+tests/test_experience_period.py::test_same_month_and_current_month_are_allowed PASSED
+tests/test_experience_period.py::test_work_period_lifecycle[False] PASSED
+tests/test_experience_period.py::test_work_period_lifecycle[True] PASSED
+tests/test_experience_period.py::test_api_rejects_invalid_period_without_saving PASSED
+tests/test_experience_period.py::test_period_migration_preserves_legacy_years_and_enforces_consistency PASSED
+tests/test_matching.py::test_rank_weights_formula_8 PASSED
+tests/test_matching.py::test_example_from_table_11 PASSED
+tests/test_matching.py::test_constraints_exclude_p4_p5_p6 PASSED
+tests/test_matching.py::test_contributions_sum_to_total_formula_9 PASSED
+tests/test_matching.py::test_no_violations_in_result PASSED
+tests/test_matching.py::test_extras_excluded_when_not_given PASSED
+tests/test_matching.py::test_default_order_x1_x2_x3_x5_x4 PASSED
+tests/test_matching.py::test_empty_result_gives_hint_on_strongest_constraint PASSED
+tests/test_matching.py::test_slot_outside_period_excludes_profile PASSED
+tests/test_matching.py::test_availability_uses_effective_period_start[20] PASSED
+tests/test_matching.py::test_availability_uses_effective_period_start[-3] PASSED
+tests/test_matching.py::test_tie_break_by_directions_then_earlier_slot PASSED
+tests/test_matching.py::test_top_n_limit PASSED
+tests/test_matching.py::test_format_compatibility[online-online-True] PASSED
+tests/test_matching.py::test_format_compatibility[online-offline-False] PASSED
+tests/test_matching.py::test_format_compatibility[online-both-True] PASSED
+tests/test_matching.py::test_format_compatibility[offline-both-True] PASSED
+tests/test_matching.py::test_format_compatibility[any-offline-True] PASSED
+tests/test_matching.py::test_format_compatibility[offline-online-False] PASSED
+tests/test_notifications.py::test_sends_with_verified_tls_and_configured_sender PASSED
+tests/test_notifications.py::test_support_reply_goes_to_registered_user PASSED
+tests/test_notifications.py::test_reply_address_is_preserved_when_mail_is_logged PASSED
+tests/test_notifications.py::test_missing_password_uses_log_without_connecting PASSED
+tests/test_notifications.py::test_smtp_error_preserves_notification_in_log[error0] PASSED
+tests/test_notifications.py::test_smtp_error_preserves_notification_in_log[error1] PASSED
+tests/test_notifications.py::test_smtp_error_preserves_notification_in_log[error2] PASSED
+tests/test_performance.py::test_matching_time_with_1000_profiles[100] 
+Производительность: {'profiles': 100, 'runs': 30, 'mean_s': 0.036, 'median_s': 0.035, 'p95_s': 0.04, 'max_s': 0.067, 'admissible': 36}
+PASSED
+tests/test_performance.py::test_matching_time_with_1000_profiles[500] 
+Производительность: {'profiles': 500, 'runs': 30, 'mean_s': 0.066, 'median_s': 0.063, 'p95_s': 0.077, 'max_s': 0.097, 'admissible': 199}
+PASSED
+tests/test_performance.py::test_matching_time_with_1000_profiles[1000] 
+Производительность: {'profiles': 1000, 'runs': 30, 'mean_s': 0.106, 'median_s': 0.1, 'p95_s': 0.137, 'max_s': 0.146, 'admissible': 394}
+PASSED
+tests/test_performance.py::test_matching_time_with_1000_profiles[5000] 
+Производительность: {'profiles': 5000, 'runs': 30, 'mean_s': 0.455, 'median_s': 0.439, 'p95_s': 0.543, 'max_s': 0.643, 'admissible': 1917}
+PASSED
+tests/test_review_fixes.py::test_accept_and_reject_return_200 PASSED
+tests/test_review_fixes.py::test_profile_without_document_cannot_be_verified PASSED
+tests/test_review_fixes.py::test_checked_credential_must_have_file PASSED
+tests/test_review_fixes.py::test_profile_save_without_changes_keeps_verification PASSED
+tests/test_review_fixes.py::test_profile_price_validation[1550-200] PASSED
+tests/test_review_fixes.py::test_profile_price_validation[1550.5-422] PASSED
+tests/test_review_fixes.py::test_profile_price_validation[0-422] PASSED
+tests/test_review_fixes.py::test_profile_price_validation[1000001-422] PASSED
+tests/test_review_fixes.py::test_booking_rejected_when_profile_on_moderation PASSED
+tests/test_review_fixes.py::test_booking_outside_request_period_rejected PASSED
+tests/test_review_fixes.py::test_slot_beyond_two_weeks_is_bookable PASSED
+tests/test_review_fixes.py::test_parallel_applications_for_one_request PASSED
+tests/test_review_fixes.py::test_parallel_overlapping_slots PASSED
+tests/test_review_fixes.py::test_database_forbids_overlap_and_second_active_application PASSED
+tests/test_review_fixes.py::test_offline_meeting_scenario PASSED
+tests/test_review_fixes.py::test_online_meeting_gets_link_and_no_address PASSED
+tests/test_review_fixes.py::test_offline_profile_requires_district_or_metro PASSED
+tests/test_review_fixes.py::test_smtp_uses_certifi_bundle PASSED
+tests/test_review_fixes.py::test_slot_time_is_moscow PASSED
+tests/test_review_fixes.py::test_validation_errors_in_russian PASSED
+tests/test_review_fixes.py::test_empty_result_hint_survives_new_session PASSED
+tests/test_stale_recommendations.py::test_reapproved_profile_must_still_match_request[changes0-\u0431\u044e\u0434\u0436\u0435\u0442] PASSED
+tests/test_stale_recommendations.py::test_reapproved_profile_must_still_match_request[changes1-\u0422\u0438\u043f \u0441\u043f\u0435\u0446\u0438\u0430\u043b\u0438\u0441\u0442\u0430] PASSED
+tests/test_stale_recommendations.py::test_reapproved_profile_must_still_match_request[changes2-\u0421\u0442\u0430\u0436 \u0441\u043f\u0435\u0446\u0438\u0430\u043b\u0438\u0441\u0442\u0430] PASSED
+tests/test_stale_recommendations.py::test_reapproved_profile_must_still_match_request[changes3-\u0424\u043e\u0440\u043c\u0430\u0442 \u0440\u0430\u0431\u043e\u0442\u044b] PASSED
+
+----------- generated xml file: /srv/tests/reports/pytest_report.xml -----------
+======================== 114 passed in 65.70s (0:01:05) ========================
+
+
+

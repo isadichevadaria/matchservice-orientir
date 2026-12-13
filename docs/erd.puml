@@ -1,0 +1,220 @@
+@startuml
+' Логическая модель базы данных сервиса подбора психолога или ментора (PostgreSQL)
+
+skinparam dpi 200
+skinparam defaultFontName "Liberation Sans"
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam nodesep 26
+skinparam ranksep 60
+skinparam ArrowThickness 1.4
+skinparam class {
+  BorderColor #8A8A8A
+  BorderThickness 0.8
+  AttributeFontSize 12
+  FontSize 13
+}
+skinparam legendBackgroundColor #FFFFFF
+skinparam legendBorderColor #999999
+
+hide circle
+hide methods
+hide empty members
+left to right direction
+
+' ---------- участники и проверка квалификации ----------
+
+class users #DAE8FC {
+  ● id : bigint «PK»
+  --
+  email : varchar(255) «UQ»
+  password_hash : varchar(255)
+  role : varchar(20)
+  full_name : varchar(150)
+  consent_pd_at : timestamptz
+  created_at : timestamptz
+}
+
+class specialist_profiles #DAE8FC {
+  ● id : bigint «PK»
+  --
+  <color:#1F6FB2>user_id : bigint «FK, UQ»</color>
+  specialist_type : varchar(20)
+  about : text
+  experience_years : smallint
+  price : numeric(10,2)
+  session_format : varchar(20)
+  city : varchar(50)
+  district : varchar(100)
+  metro : varchar(100)
+  verification_status : varchar(20)
+  created_at : timestamptz
+}
+
+class credentials #DAE8FC {
+  ● id : bigint «PK»
+  --
+  <color:#2E8B57>specialist_id : bigint «FK»</color>
+  kind : varchar(20)
+  title : varchar(255)
+  organization : varchar(255)
+  year : smallint
+  start_date : date
+  end_date : date
+  is_current : boolean
+  is_checked : boolean
+  file_name : varchar(150)
+  file_key : varchar(50)
+  file_type : varchar(50)
+  file_size : integer
+}
+
+class verification_reviews #DAE8FC {
+  ● id : bigint «PK»
+  --
+  <color:#2E8B57>specialist_id : bigint «FK»</color>
+  <color:#6A5ACD>admin_id : bigint «FK»</color>
+  decision : varchar(20)
+  comment : text
+  created_at : timestamptz
+}
+
+' ---------- запрос и подбор ----------
+
+class match_requests #D5E8D4 {
+  ● id : bigint «PK»
+  --
+  <color:#6A5ACD>user_id : bigint «FK»</color>
+  specialist_type : varchar(20)
+  max_price : numeric(10,2)
+  session_format : varchar(20)
+  min_experience : smallint
+  date_from : date
+  date_to : date
+  hint : jsonb
+  created_at : timestamptz
+}
+
+class request_directions #D5E8D4 {
+  ● <color:#D9534F>request_id : bigint «PK, FK»</color>
+  ● <color:#C9A400>direction_id : bigint «PK, FK»</color>
+  --
+  is_primary : boolean
+}
+
+class criterion_weights #D5E8D4 {
+  ● <color:#D9534F>request_id : bigint «PK, FK»</color>
+  ● criterion : varchar(30) «PK»
+  --
+  rank : smallint
+  weight : numeric(5,4)
+}
+
+class recommendations #D5E8D4 {
+  ● id : bigint «PK»
+  --
+  <color:#D9534F>request_id : bigint «FK»</color>
+  <color:#2E8B57>specialist_id : bigint «FK»</color>
+  position : smallint
+  total_score : numeric(5,4)
+  explanation : jsonb
+  created_at : timestamptz
+}
+
+' ---------- запись к специалисту ----------
+
+class availability_slots #FFE6CC {
+  ● id : bigint «PK»
+  --
+  <color:#2E8B57>specialist_id : bigint «FK»</color>
+  starts_at : timestamptz
+  ends_at : timestamptz
+  is_booked : boolean
+}
+
+class applications #FFE6CC {
+  ● id : bigint «PK»
+  --
+  <color:#D9534F>request_id : bigint «FK»</color>
+  <color:#2E8B57>specialist_id : bigint «FK»</color>
+  <color:#E07B00>slot_id : bigint «FK»</color>
+  status : varchar(20)
+  message : text
+  meeting_format : varchar(10)
+  meeting_link : varchar(255)
+  meeting_address : varchar(300)
+  payment_status : varchar(50)
+  created_at : timestamptz
+  updated_at : timestamptz
+}
+
+' ---------- справочник направлений ----------
+
+class directions #FFF2CC {
+  ● id : bigint «PK»
+  --
+  specialist_type : varchar(20)
+  category : varchar(30)
+  name : varchar(150) «UQ»
+}
+
+class specialist_directions #FFF2CC {
+  ● <color:#2E8B57>specialist_id : bigint «PK, FK»</color>
+  ● <color:#C9A400>direction_id : bigint «PK, FK»</color>
+}
+
+' ---------- связи: поле FK -> поле PK ----------
+
+specialist_profiles::user_id "0..1" --> "1" users::id #1F6FB2
+match_requests::user_id "0..*" --> "1" users::id #6A5ACD
+verification_reviews::admin_id "0..*" --> "1" users::id #6A5ACD
+
+credentials::specialist_id "0..*" --> "1" specialist_profiles::id #2E8B57
+verification_reviews::specialist_id "0..*" --> "1" specialist_profiles::id #2E8B57
+availability_slots::specialist_id "0..*" --> "1" specialist_profiles::id #2E8B57
+applications::specialist_id "0..*" --> "1" specialist_profiles::id #2E8B57
+recommendations::specialist_id "0..*" --> "1" specialist_profiles::id #2E8B57
+specialist_directions::specialist_id "0..*" --> "1" specialist_profiles::id #2E8B57
+
+request_directions::request_id "0..*" --> "1" match_requests::id #D9534F
+criterion_weights::request_id "0..*" --> "1" match_requests::id #D9534F
+recommendations::request_id "0..*" --> "1" match_requests::id #D9534F
+applications::request_id "0..*" --> "1" match_requests::id #D9534F
+
+applications::slot_id "0..*" --> "1" availability_slots::id #E07B00
+
+request_directions::direction_id "0..*" --> "1" directions::id #C9A400
+specialist_directions::direction_id "0..*" --> "1" directions::id #C9A400
+
+skinparam NoteFontSize 10
+skinparam NoteBackgroundColor #FFFFFF
+skinparam NoteBorderColor #999999
+
+note as LEGEND
+  **Условные обозначения**
+  <color:#7EA6E0>■</color> Участники и квалификация
+  <color:#82B366>■</color> Запрос и подбор
+  <color:#E8A25A>■</color> Запись к специалисту
+  <color:#E0C060>■</color> Справочник направлений
+
+  ● — первичный ключ (PK)
+  FK — внешний ключ
+  UQ — уникальное значение
+
+  **Примечания**
+  1) applications.slot_id уникален
+  среди активных заявок:
+  «новая», «принята».
+
+  2) recommendations:
+  total_score — оценка R (формула 7);
+  explanation — вклады (формула 9).
+
+  3) criterion_weights.weight —
+  вес по рангу критерия (формула 8).
+
+  4) Для текущей работы:
+  end_date = NULL.
+end note
+
+@enduml

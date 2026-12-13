@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Кабинет специалиста — Ориентир</title>
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css"><link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="container page specialist-page">
+  <div class="page-head"><div><h1>Кабинет специалиста</h1><div class="sub" id="statusBox"></div></div></div>
+  <ul class="nav nav-tabs mb-4">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tApps">Заявки <span class="count" id="newCount"></span></button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tSlots">Расписание</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tProfile">Профиль и квалификация</button></li>
+  </ul>
+  <div class="tab-content">
+    <div class="tab-pane fade show active" id="tApps">
+      <div class="table-wrap"><div class="table-responsive"><table class="table mb-0 align-middle specialist-apps-table">
+        <colgroup><col><col><col><col><col><col></colgroup>
+        <thead><tr><th>Клиент</th><th>Формат</th><th>Время (МСК)</th><th>Комментарий</th><th>Статус</th><th></th></tr></thead>
+        <tbody id="apps"></tbody></table></div></div>
+    </div>
+    <div class="tab-pane fade" id="tSlots">
+      <div class="panel mb-3"><form class="row g-2 align-items-end" id="slotForm">
+        <div class="col-sm-5"><label class="form-label">Начало <span class="tz-note">(МСК)</span></label><input class="form-control" type="datetime-local" name="starts_at" required></div>
+        <div class="col-sm-4"><label class="form-label">Длительность</label><select class="form-select" name="duration_minutes">
+          <option value="50">50 минут</option><option value="60" selected>60 минут</option><option value="90">90 минут</option></select></div>
+        <div class="col-sm-3"><button class="btn btn-primary w-100">Добавить слот</button></div></form></div>
+      <div class="table-wrap"><div class="table-responsive"><table class="table mb-0 align-middle">
+        <thead><tr><th>Дата и время (МСК)</th><th>Длительность</th><th>Состояние</th><th></th></tr></thead>
+        <tbody id="slots"></tbody></table></div></div>
+    </div>
+    <div class="tab-pane fade" id="tProfile">
+      <div class="row g-3">
+        <div class="col-lg-7"><form class="panel" id="profileForm">
+          <div class="panel-title mb-3">Профиль</div>
+          <div class="row g-2">
+            <div class="col-6"><label class="form-label">Тип</label><select class="form-select" name="specialist_type" id="ptype">
+              <option value="psychologist">Психолог</option><option value="mentor">Ментор</option></select></div>
+            <div class="col-6"><label class="form-label">Формат</label><select class="form-select" name="session_format">
+              <option value="online">Онлайн</option><option value="offline">Очно</option><option value="both">Онлайн и очно</option></select></div>
+            <div class="col-12" id="offlineFields"><div class="small-muted mb-1">Очный прием — только в Москве. Укажите район и (или) станцию метро</div>
+              <div class="row g-2"><div class="col-6"><label class="form-label" for="pDistrict">Район</label><input class="form-control" id="pDistrict" name="district" maxlength="100" placeholder="Хамовники"></div>
+              <div class="col-6"><label class="form-label" for="pMetro">Метро</label><input class="form-control" id="pMetro" name="metro" maxlength="100" placeholder="Парк культуры"></div></div></div>
+            <div class="col-6"><label class="form-label">Стаж, лет</label><input class="form-control" type="number" name="experience_years" min="0" max="70" required></div>
+            <div class="col-6"><label class="form-label" for="profilePrice">Стоимость встречи, ₽</label>
+              <input class="form-control" id="profilePrice" type="number" name="price" min="1" max="1000000" step="1" required>
+            </div>
+          </div>
+          <label class="form-label mt-2">О себе</label><textarea class="form-control" name="about" rows="3"></textarea>
+          <label class="form-label mt-3">Направления и признаки из справочника</label><div id="dirChips"></div>
+          <div class="d-flex gap-2 mt-3"><button class="btn btn-primary">Сохранить профиль</button>
+            <button type="button" class="btn btn-outline-primary" id="submitReview">Отправить на проверку</button></div>
+          <div class="small-muted mt-2" id="reviewHint">Для отправки на проверку прикрепите хотя бы один документ об образовании или опыте.</div>
+        </form></div>
+        <div class="col-lg-5">
+          <div class="panel"><div class="panel-title mb-3">Образование и опыт</div><ul class="list-unstyled small" id="creds"></ul>
+            <form class="row g-2" id="credForm">
+              <div class="col-12"><select class="form-select form-select-sm" name="kind"><option value="education">Образование</option>
+                <option value="training">Повышение квалификации</option><option value="experience">Опыт работы</option></select></div>
+              <div class="col-12"><input class="form-control form-control-sm" name="title" placeholder="Документ / должность" required></div>
+              <div class="col-8" id="credentialOrganization"><input class="form-control form-control-sm" name="organization" placeholder="Организация" required></div>
+              <div class="col-4" id="credentialYear"><input class="form-control form-control-sm" name="year" type="number" placeholder="Год" aria-label="Год"></div>
+              <div class="col-12 d-none" id="credentialPeriod">
+                <div class="row g-2">
+                  <div class="col-sm-6"><label class="form-label small" for="workStart">Начало работы</label>
+                    <input class="form-control form-control-sm" id="workStart" name="start_date" type="month" min="1950-01" disabled></div>
+                  <div class="col-sm-6"><label class="form-label small" for="workEnd">Окончание работы</label>
+                    <input class="form-control form-control-sm" id="workEnd" name="end_date" type="month" min="1950-01" disabled></div>
+                  <div class="col-12"><div class="form-check">
+                    <input class="form-check-input" id="workCurrent" name="is_current" type="checkbox" disabled>
+                    <label class="form-check-label small" for="workCurrent">Работаю сейчас</label>
+                  </div></div>
+                </div>
+              </div>
+              <div class="col-12"><label class="form-label small" for="credentialFile">Документ о квалификации</label>
+                <div class="d-flex align-items-center gap-2"><label class="btn btn-sm btn-outline-secondary mb-0" id="chooseCredentialFile" for="credentialFile" tabindex="-1">Выбрать файл</label>
+                  <span class="small-muted" id="credentialFileName">Файл не выбран</span></div>
+                <input class="visually-hidden" id="credentialFile" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png"
+                  onchange="credentialFileName.textContent = this.files[0] ? this.files[0].name : 'Файл не выбран'">
+                <div class="small-muted credential-upload-hint mt-1">PDF, JPG или PNG до 10 МБ. Доступен только вам и администратору. Хотя бы один документ нужен для отправки профиля на проверку.</div></div>
+              <div class="col-12"><button class="btn btn-sm btn-outline-primary">Добавить</button></div></form></div>
+          <div class="panel"><div class="panel-title mb-3">История проверки</div><div id="reviews" class="small"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+<div class="modal fade" id="addressModal" tabindex="-1" aria-labelledby="addressTitle"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" id="addressForm">
+  <div class="modal-header"><h2 class="modal-title h5" id="addressTitle">Адрес очной встречи</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div>
+  <div class="modal-body"><label class="form-label" for="addressInput">Улица, дом, офис</label>
+    <div class="input-group"><span class="input-group-text">г. Москва,</span><input class="form-control" id="addressInput" required minlength="5" maxlength="230" placeholder="ул. Тимура Фрунзе, 11, офис 5"></div>
+    <div class="small-muted mt-2">Очные консультации проводятся только в Москве. Клиент увидит адрес сразу после сохранения.</div></div>
+  <div class="modal-footer"><button class="btn btn-primary">Сохранить адрес</button></div></form></div></div>
+<script src="/vendor/bootstrap.bundle.min.js"></script><script src="/js/app.js?v=experience-period-1"></script>
+<script>
+renderNav("specialist.html");
+requireRole("specialist");
+let profile = null, appsList = [];
+const priceInput = document.getElementById("profilePrice");
+priceInput.addEventListener("invalid", (event) => {
+  event.preventDefault();
+  toast("Укажите целую сумму от 1 до 1 000 000 руб.", "danger");
+  priceInput.focus();
+});
+
+async function loadApps() {
+  const apps = await API.get("/api/applications");
+  appsList = apps;
+  newCount.textContent = apps.filter(a => a.status === "new").length || "";
+  window.apps.innerHTML = apps.length ? apps.map(a => `<tr><td class="who">${esc(a.client_name)}</td><td>${formatBadge(a.meeting_format)}</td><td>${fmt.dt(a.starts_at)}</td>
+      <td class="small">${esc(a.message || "—")}</td><td>${badge(a.status)}</td>
+      <td class="text-end">${a.status === "new" ? `<span class="text-nowrap"><button class="btn btn-sm btn-success" onclick="decide(${a.id},'accept')">Принять</button>
+        <button class="btn btn-sm btn-outline-danger" onclick="decide(${a.id},'reject')">Отклонить</button></span>` : meetingState(a, "specialist")}</td></tr>`).join("")
+    : `<tr><td colspan="6" class="text-center muted py-4">Заявок пока нет</td></tr>`;
+}
+let addressId;
+function openAddress(id) {
+  addressId = id;
+  const a = appsList.find(x => x.id === id);
+  addressInput.value = a && a.meeting_address ? a.meeting_address.replace(/^г\. Москва, /, "") : "";
+  bootstrap.Modal.getOrCreateInstance(addressModal).show();
+}
+addressForm.onsubmit = async (e) => {
+  e.preventDefault();
+  try { await API.post(`/api/applications/${addressId}/address`, { address: addressInput.value });
+    bootstrap.Modal.getInstance(addressModal).hide(); toast("Адрес отправлен клиенту"); loadApps(); }
+  catch (err) { toast(err.message, "danger"); }
+};
+async function decide(id, decision) {
+  try { await API.post(`/api/applications/${id}/decision`, { decision });
+    toast(decision === "accept" ? "Запись подтверждена" : "Заявка отклонена, слот освобожден"); loadApps(); loadSlots(); }
+  catch (err) { toast(err.message, "danger"); }
+}
+async function loadSlots() {
+  if (!profile || profile.verification_status !== "verified") {
+    slots.innerHTML = `<tr><td colspan="4" class="text-center muted py-4">Расписание доступно после проверки профиля администратором</td></tr>`; return; }
+  const list = await API.get("/api/me/slots");
+  slots.innerHTML = list.length ? list.map(s => `<tr><td>${fmt.dt(s.starts_at)}</td><td>${Math.round((new Date(s.ends_at) - new Date(s.starts_at)) / 60000)} мин</td>
+      <td>${s.is_booked ? (s.application_status ? badge(s.application_status) : "Забронирован") : '<span class="muted">Свободен</span>'}</td>
+      <td class="text-end">${s.is_booked ? "" : `<button class="btn btn-sm btn-outline-danger" onclick="delSlot(${s.id})">Удалить</button>`}</td></tr>`).join("")
+    : `<tr><td colspan="4" class="text-center muted py-4">Слотов нет</td></tr>`;
+}
+async function delSlot(id) { try { await API.del("/api/me/slots/" + id); loadSlots(); } catch (err) { toast(err.message, "danger"); } }
+slotForm.onsubmit = async (e) => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(slotForm)); f.duration_minutes = Number(f.duration_minutes);
+  try { await API.post("/api/me/slots", f); toast("Слот добавлен"); slotForm.reset(); loadSlots(); } catch (err) { toast(err.message, "danger"); }
+};
+async function renderDirs(type, selected) {
+  const dirs = await API.get("/api/directions?specialist_type=" + type);
+  const groups = {};
+  dirs.forEach(d => (groups[d.category] = groups[d.category] || []).push(d));
+  dirChips.innerHTML = Object.entries(groups).map(([c, l]) => `<div class="chip-group-title">${LABELS[c]}</div>` +
+    l.map(d => `<input type="checkbox" class="chip-check" id="p${d.id}" name="dir" value="${d.id}" ${selected.has(d.id) ? "checked" : ""}><label class="chip" for="p${d.id}">${esc(d.name)}</label>`).join("")).join("");
+}
+ptype.onchange = () => renderDirs(ptype.value, new Set());
+const toggleOfflineFields = () => offlineFields.classList.toggle("d-none", profileForm.elements.session_format.value === "online");
+profileForm.elements.session_format.onchange = toggleOfflineFields;
+async function loadProfile() {
+  profile = (await API.get("/api/me/profile")).profile;
+  const p = profile || { specialist_type: "psychologist", session_format: "online", experience_years: 0, price: 3000, about: "", directions: [], credentials: [], reviews: [], verification_status: "draft" };
+  statusBox.innerHTML = "Профиль: " + badge(p.verification_status);
+  const hasDocument = p.credentials.some(c => c.file_name);
+  submitReview.disabled = !hasDocument;
+  document.getElementById("reviewHint").textContent = hasDocument
+    ? "Документ прикреплён. Профиль можно отправить на проверку."
+    : "Для отправки на проверку прикрепите хотя бы один документ об образовании или опыте.";
+  for (const k of ["specialist_type", "session_format", "experience_years", "about"]) profileForm.elements[k].value = p[k];
+  profileForm.elements.district.value = p.district || ""; profileForm.elements.metro.value = p.metro || "";
+  toggleOfflineFields();
+  profileForm.elements.price.value = p.price;
+  await renderDirs(p.specialist_type, new Set(p.directions.map(d => d.id)));
+  creds.innerHTML = p.credentials.map(c => `<li class="mb-3"><div class="d-flex justify-content-between gap-2"><span>${LABELS[c.kind]}: ${esc(c.title)}, ${esc(c.organization)}${credentialPeriod(c) ? ", " + credentialPeriod(c) : ""}
+     ${c.is_checked ? '<span class="verified">✓ проверено</span>' : ""}</span>
+     <button type="button" class="btn btn-sm btn-link text-danger p-0" aria-label="Удалить запись" onclick="delCred(${c.id})">×</button></div>
+     <div>${credentialDownloadButton(c)}</div>
+     <div class="d-flex flex-wrap gap-2 mt-1"><label class="btn btn-sm btn-outline-primary mb-0" tabindex="-1">${c.file_name ? "Заменить документ" : "Прикрепить документ"}
+       <input type="file" class="visually-hidden" accept=".pdf,.jpg,.jpeg,.png" onchange="attachDocument(${c.id}, this)"></label>
+       ${c.file_name ? `<button type="button" class="btn btn-sm btn-outline-danger" onclick="removeDocument(${c.id})">Удалить документ</button>` : ""}</div></li>`).join("") || '<li class="small-muted">Нет записей</li>';
+  reviews.innerHTML = p.reviews.map(r => `<div class="mb-2">${badge(r.decision)} <span class="small-muted">${fmt.date(r.created_at)}</span><div>${esc(r.comment || "")}</div></div>`).join("") || '<span class="small-muted">Проверок не было</span>';
+}
+profileForm.onsubmit = async (e) => {
+  e.preventDefault();
+  const f = new FormData(profileForm);
+  const district = (f.get("district") || "").trim();
+  const metro = (f.get("metro") || "").trim();
+  if (f.get("session_format") !== "online" && !district && !metro) {
+    toast(`Для очного формата укажите район или станцию метро (${OFFLINE_CITY})`, "danger");
+    profileForm.elements.district.focus();
+    return;
+  }
+  const body = { specialist_type: f.get("specialist_type"), session_format: f.get("session_format"), about: f.get("about"),
+    district: district || null, metro: metro || null,
+    experience_years: Number(f.get("experience_years")), price: Number(f.get("price")), direction_ids: f.getAll("dir").map(Number) };
+  try { await API.put("/api/me/profile", body); toast("Профиль сохранен"); await loadProfile(); loadSlots(); } catch (err) { toast(err.message, "danger"); }
+};
+submitReview.onclick = async () => { try { await API.post("/api/me/profile/submit"); toast("Профиль отправлен на проверку"); loadProfile(); } catch (err) { toast(err.message, "danger"); } };
+function toggleCredentialPeriod() {
+  const experience = credForm.elements.kind.value === "experience";
+  document.getElementById("credentialYear").classList.toggle("d-none", experience);
+  document.getElementById("credentialPeriod").classList.toggle("d-none", !experience);
+  document.getElementById("credentialOrganization").classList.toggle("col-8", !experience);
+  document.getElementById("credentialOrganization").classList.toggle("col-12", experience);
+  credForm.elements.year.disabled = experience;
+  const start = credForm.elements.start_date, end = credForm.elements.end_date;
+  const current = credForm.elements.is_current;
+  current.disabled = !experience;
+  start.disabled = !experience; start.required = experience;
+  end.disabled = !experience || current.checked; end.required = experience && !current.checked;
+  const maxMonth = mskISODate().slice(0, 7);
+  start.max = end.max = maxMonth;
+  end.min = start.value || "1950-01";
+}
+credForm.elements.kind.onchange = toggleCredentialPeriod;
+credForm.elements.is_current.onchange = toggleCredentialPeriod;
+credForm.elements.start_date.onchange = toggleCredentialPeriod;
+toggleCredentialPeriod();
+credForm.onsubmit = async (e) => {
+  e.preventDefault();
+  const data = new FormData(credForm), file = data.get("file"); data.delete("file");
+  if (file.size > 10 * 1024 * 1024) {
+    toast("Размер файла не должен превышать 10 МБ", "danger");
+    document.getElementById("chooseCredentialFile").focus();
+    return;
+  }
+  const f = Object.fromEntries(data); f.year = f.year ? Number(f.year) : null;
+  if (f.kind === "experience") {
+    f.start_date = f.start_date ? f.start_date + "-01" : null;
+    f.is_current = credForm.elements.is_current.checked;
+    f.end_date = !f.is_current && f.end_date ? f.end_date + "-01" : null;
+  }
+  const maxYear = new Date().getFullYear();
+  if (f.year !== null && (!Number.isInteger(f.year) || f.year < 1950 || f.year > maxYear)) {
+    toast(`Год должен быть в диапазоне от 1950 до ${maxYear}`, "danger");
+    credForm.elements.year.focus();
+    return;
+  }
+  const button = credForm.querySelector("button"); button.disabled = true;
+  let created = false;
+  try {
+    const credential = await API.post("/api/me/credentials", f); created = true; credForm.reset(); toggleCredentialPeriod();
+    credentialFileName.textContent = "Файл не выбран";
+    if (file.name) { const body = new FormData(); body.append("file", file); await API.post(`/api/me/credentials/${credential.id}/document`, body); }
+    toast("Сведения о квалификации сохранены");
+  } catch (err) { toast((created ? "Сведения сохранены, но файл не загружен. Прикрепите его к записи: " : "") + err.message, "danger"); }
+  finally { button.disabled = false; if (created) { await loadProfile(); loadSlots(); } }
+};
+async function attachDocument(id, input) {
+  const file = input.files[0]; if (!file) return;
+  if (file.size > 10 * 1024 * 1024) {
+    toast("Размер файла не должен превышать 10 МБ", "danger");
+    input.value = "";
+    input.closest("label").focus();
+    return;
+  }
+  input.disabled = true;
+  try { const body = new FormData(); body.append("file", file); await API.post(`/api/me/credentials/${id}/document`, body);
+    toast("Документ сохранён. Его проверит администратор"); await loadProfile(); loadSlots();
+  } catch (err) { toast(err.message, "danger"); input.disabled = false; input.value = ""; }
+}
+async function removeDocument(id) {
+  try { await API.del(`/api/me/credentials/${id}/document`); await loadProfile(); loadSlots(); }
+  catch (err) { toast(err.message, "danger"); }
+}
+async function delCred(id) { try { await API.del("/api/me/credentials/" + id); await loadProfile(); loadSlots(); } catch (err) { toast(err.message, "danger"); } }
+
+(async () => { await loadProfile(); loadApps(); loadSlots(); })();
+</script>
+</body>
+</html>

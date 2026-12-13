@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Мои заявки — Ориентир</title>
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css"><link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="container page client-page">
+  <div class="page-head"><div><h1>Мои заявки</h1><div class="sub">Статусы записей и история запросов на подбор</div></div><a class="btn btn-primary" href="/index.html">Новый подбор</a></div>
+  <div class="table-wrap mb-5"><div class="table-responsive"><table class="table mb-0 align-middle client-apps-table">
+    <thead><tr><th>Специалист</th><th>Формат</th><th>Время (МСК)</th><th>Статус</th><th>Обновлено</th><th></th></tr></thead>
+    <tbody id="apps"></tbody></table></div></div>
+  <h2 class="h4 mb-3">История запросов</h2>
+  <div class="table-wrap"><div class="table-responsive"><table class="table mb-0 align-middle request-history-table">
+    <thead><tr><th>Дата</th><th>Тип</th><th>Бюджет</th><th>Формат</th><th>Период</th><th>Найдено</th><th></th></tr></thead>
+    <tbody id="reqs"></tbody></table></div></div>
+</main>
+<div class="modal fade" id="payModal" tabindex="-1" aria-labelledby="payTitle"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h2 class="modal-title h5" id="payTitle">Подтверждение статуса оплаты</h2><button class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button></div><div class="modal-body" id="payText">Подтвердите статус оплаты консультации. Денежные средства не списываются, банковские данные не запрашиваются.</div><div class="modal-footer"><button class="btn btn-outline-secondary" data-bs-dismiss="modal">Назад</button><button class="btn btn-primary" onclick="confirmPay()">Подтвердить</button></div></div></div></div>
+<script src="/vendor/bootstrap.bundle.min.js"></script><script src="/js/app.js?v=address-layout-1"></script>
+<script>
+renderNav("cabinet.html");
+requireRole("client");
+async function load() {
+  const [apps, reqs] = await Promise.all([API.get("/api/applications"), API.get("/api/requests")]);
+  appsCache = apps;
+  window.apps.innerHTML = apps.length ? apps.map(a => `<tr>
+      <td><span class="who">${esc(a.specialist_name)}</span><div class="small-muted">${LABELS[a.specialist_type]}</div></td>
+      <td>${formatBadge(a.meeting_format)}${a.meeting_format === "offline" && fmt.place(a) ? `<div class="small-muted">${esc(fmt.place(a))}</div>` : ""}</td>
+      <td>${fmt.dt(a.starts_at)}</td><td>${badge(a.status)}</td><td class="small-muted">${fmt.dt(a.updated_at)}</td>
+      <td class="text-end">${meetingState(a, "client")}${["new", "accepted"].includes(a.status) ? `<button class="btn btn-sm btn-outline-danger" onclick="cancelApp(${a.id})">Отменить</button>` : ""}
+        <a class="btn btn-sm btn-outline-primary" href="/results.html?id=${a.request_id}">Подборка</a></td></tr>`).join("")
+    : `<tr><td colspan="6" class="text-center muted py-4">Заявок пока нет. Запишитесь к специалисту из подборки</td></tr>`;
+  window.reqs.innerHTML = reqs.map(r => `<tr><td>${fmt.date(r.created_at)}</td><td>${LABELS[r.specialist_type]}</td>
+      <td>${fmt.money(r.max_price)}</td><td>${LABELS[r.session_format]}</td><td class="small">${fmt.date(r.date_from)} – ${fmt.date(r.date_to)}</td>
+      <td>${r.found}</td><td class="text-end"><a class="btn btn-sm btn-outline-primary" href="/results.html?id=${r.id}">Открыть</a></td></tr>`).join("");
+}
+let paymentId, appsCache = [];
+function openPay(id) {
+  paymentId = id;
+  const a = appsCache.find(x => x.id === id);
+  payText.textContent = (a && a.meeting_format === "offline"
+    ? "После подтверждения специалист укажет адрес очной встречи в Москве."
+    : "После подтверждения откроется ссылка на онлайн-встречу.") + " Денежные средства не списываются, банковские данные не запрашиваются.";
+  bootstrap.Modal.getOrCreateInstance(document.getElementById("payModal")).show();
+}
+async function confirmPay() {
+  try { await API.post(`/api/applications/${paymentId}/demo-pay`); bootstrap.Modal.getInstance(document.getElementById("payModal")).hide(); toast("Статус оплаты подтвержден"); load(); }
+  catch (err) { toast(err.message, "danger"); }
+}
+async function cancelApp(id) {
+  try { await API.post(`/api/applications/${id}/cancel`); toast("Заявка отменена, слот освобожден"); load(); }
+  catch (err) { toast(err.message, "danger"); }
+}
+load();
+</script>
+</body>
+</html>

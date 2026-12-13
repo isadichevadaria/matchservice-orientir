@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Анкета подбора — Ориентир</title>
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css"><link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="container page request-page">
+  <div class="page-head">
+    <div><h1>Анкета подбора</h1><div class="sub">Ответы используются только для подбора и записи</div></div>
+    <div class="type-switch" role="radiogroup" aria-label="Кого ищете">
+      <input type="radio" name="stype" id="tPsy" value="psychologist"><label for="tPsy">Психолог</label>
+      <input type="radio" name="stype" id="tMen" value="mentor"><label for="tMen">Ментор</label>
+    </div>
+  </div>
+  <ol class="stepper"><li class="on" id="st1"><span class="n">1</span>Что для вас важно</li><li id="st2"><span class="n">2</span>Условия и приоритеты</li></ol>
+  <form id="form">
+    <section id="step1">
+      <div class="panel">
+        <div class="panel-title" id="mainTitle">Темы запроса</div>
+        <div class="panel-hint" id="mainHint">Выберите одну или несколько тем</div>
+        <div id="mainChips"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title" id="extraTitle">Предпочтительный метод работы</div>
+        <div class="panel-hint">Можно пропустить. Тогда этот критерий не участвует в оценке</div>
+        <div id="extraChips"></div>
+      </div>
+      <div class="d-flex justify-content-end mt-3"><button type="button" class="btn btn-primary btn-lg" id="toStep2">Перейти к условиям</button></div>
+    </section>
+    <section id="step2" class="d-none">
+      <div class="row g-3">
+        <div class="col-md-6"><div class="panel h-100">
+          <div class="panel-title">Обязательные условия</div>
+          <div class="panel-hint">Специалисты, которые им не отвечают, в подборку не попадут</div>
+          <label class="form-label" for="fp">Стоимость встречи, не больше</label>
+          <div class="input-suffix"><input class="form-control" id="fp" type="number" name="max_price" min="100" step="100" value="4000" required><span>₽</span></div>
+          <label class="form-label mt-3" for="ff">Формат</label>
+          <select class="form-select" id="ff" name="session_format"><option value="online">Онлайн</option><option value="offline">Очно</option><option value="any">Любой</option></select>
+          <div class="small-muted mt-1" id="offlineNote">Очные консультации проводятся только в Москве. Адрес специалист укажет после подтверждения оплаты</div>
+          <label class="form-label mt-3" for="fe">Стаж специалиста, не меньше</label>
+          <div class="input-suffix"><input class="form-control" id="fe" type="number" name="min_experience" min="0" max="50" placeholder="не важно"><span>лет</span></div>
+          <label class="form-label mt-3">Когда удобно встретиться <span class="tz-note">(по московскому времени)</span></label>
+          <div class="d-flex gap-2 align-items-center"><input class="form-control" type="date" name="date_from" aria-label="С" required><span class="muted">—</span><input class="form-control" type="date" name="date_to" aria-label="По" required></div>
+        </div></div>
+        <div class="col-md-6"><div class="panel h-100">
+          <div class="panel-title">Что важнее при выборе</div>
+          <div class="panel-hint">Поставьте главное наверх. Длина полосы показывает вес критерия в оценке</div>
+          <ol class="rank-list" id="ranks"></ol>
+        </div></div>
+      </div>
+      <input type="checkbox" id="agree" class="d-none" checked>
+      <div class="d-flex justify-content-between align-items-center mt-3 gap-2 flex-wrap">
+        <button type="button" class="btn btn-quiet" id="back">Назад к темам</button>
+        <button class="btn btn-primary btn-lg" id="submitBtn">Подобрать специалистов</button>
+      </div>
+    </section>
+  </form>
+</main>
+<script src="/vendor/bootstrap.bundle.min.js"></script><script src="/js/app.js"></script>
+<script>
+renderNav("index.html");
+requireRole("client");
+const TITLES = { directions: "Направления запроса", extras: "Доп. предпочтения", experience: "Опыт специалиста",
+                 price: "Стоимость", availability: "Ближайшее свободное время" };
+const TEXT = {
+  psychologist: { main: "Темы запроса", mainHint: "Выберите одну или несколько тем", extra: "Предпочтительный метод работы", extrasName: "Метод работы" },
+  mentor: { main: "Профессиональное направление и технологии", mainHint: "Выберите направление и, при желании, технологии", extra: "Карьерная задача", extrasName: "Карьерная задача" },
+};
+let order = ["directions", "extras", "experience", "availability", "price"];
+let directions = [], prefill = null;
+
+function chip(d, group, checked) {
+  return `<input type="checkbox" class="chip-check" id="d${d.id}" name="${group}" value="${d.id}" ${checked ? "checked" : ""}><label class="chip" for="d${d.id}">${esc(d.name)}</label>`;
+}
+async function loadType(t) {
+  document.getElementById(t === "psychologist" ? "tPsy" : "tMen").checked = true;
+  directions = await API.get("/api/directions?specialist_type=" + t);
+  const sel = new Set(prefill ? [...prefill.directions, ...prefill.extras].map(d => d.id) : []);
+  const main = directions.filter(d => ["topic", "area", "technology"].includes(d.category));
+  const extra = directions.filter(d => ["method", "goal"].includes(d.category));
+  const groups = {};
+  main.forEach(d => (groups[d.category] = groups[d.category] || []).push(d));
+  mainChips.innerHTML = Object.entries(groups).map(([c, list]) =>
+    (Object.keys(groups).length > 1 ? `<div class="chip-group-title">${LABELS[c]}</div>` : "") + list.map(d => chip(d, "main", sel.has(d.id))).join("")).join("");
+  extraChips.innerHTML = extra.map(d => chip(d, "extra", sel.has(d.id))).join("");
+  mainTitle.textContent = TEXT[t].main; mainHint.textContent = TEXT[t].mainHint;
+  extraTitle.textContent = TEXT[t].extra; TITLES.extras = TEXT[t].extrasName;
+  extraChips.onchange = renderRanks; renderRanks();
+}
+function activeOrder() {
+  const hasExtras = document.querySelectorAll("input[name=extra]:checked").length > 0;
+  return order.filter(c => c !== "extras" || hasExtras);
+}
+const RANK_COLORS = { directions: "var(--c1)", extras: "var(--c2)", experience: "var(--c3)", price: "var(--c4)", availability: "var(--c5)" };
+function renderRanks() {
+  const act = activeOrder(), n = act.length;
+  ranks.innerHTML = act.map((c, i) => {
+    const w = 2 * (n - (i + 1) + 1) / (n * (n + 1));          // формула (8)
+    return `<li class="rank-item"><span class="rank-n">${i + 1}</span>
+      <span class="rank-name"><i class="swatch" style="background:${RANK_COLORS[c]}"></i>${TITLES[c]}</span>
+      <span class="rank-moves"><button type="button" class="btn btn-quiet" aria-label="Выше" onclick="move('${c}',-1)" ${i === 0 ? "disabled" : ""}>▲</button>
+        <button type="button" class="btn btn-quiet" aria-label="Ниже" onclick="move('${c}',1)" ${i === n - 1 ? "disabled" : ""}>▼</button></span>
+      <span class="rank-weight" style="color:${RANK_COLORS[c]}"><span class="bar" style="width:${Math.round(w * 220)}px"></span><span class="muted">${num(w * 100).replace(/,0$/, "")} %</span></span></li>`;
+  }).join("");
+}
+function move(c, delta) {
+  const act = activeOrder(), i = act.indexOf(c), j = i + delta;
+  [act[i], act[j]] = [act[j], act[i]];
+  order = [...act, ...order.filter(x => !act.includes(x))]; renderRanks();
+}
+const iso = (d) => mskISODate(d);
+function setStep(n) {
+  step1.classList.toggle("d-none", n !== 1); step2.classList.toggle("d-none", n !== 2);
+  st1.className = n === 1 ? "on" : "done"; st2.className = n === 2 ? "on" : "";
+  window.scrollTo({ top: 0 });
+}
+toStep2.onclick = () => {
+  if (!document.querySelector("input[name=main]:checked")) {
+    toast("Выберите хотя бы одну тему или направление", "danger");
+    mainChips.querySelector("input[name=main]")?.focus();
+    mainChips.scrollIntoView({ block: "center" });
+    return;
+  }
+  setStep(2);
+};
+back.onclick = () => setStep(1);
+const toggleOfflineNote = () => offlineNote.classList.toggle("d-none", ff.value === "online");
+ff.onchange = toggleOfflineNote;
+document.querySelectorAll("input[name=stype]").forEach(r => r.onchange = () => { prefill = null; loadType(r.value); });
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  const f = new FormData(form), act = activeOrder();
+  const body = {
+    specialist_type: document.querySelector("input[name=stype]:checked").value,
+    directions: f.getAll("main").map(Number), extras: f.getAll("extra").map(Number),
+    max_price: Number(f.get("max_price")), session_format: f.get("session_format"),
+    min_experience: f.get("min_experience") ? Number(f.get("min_experience")) : null,
+    date_from: f.get("date_from"), date_to: f.get("date_to"),
+    ranks: Object.fromEntries(act.map((c, i) => [c, i + 1])),
+  };
+  submitBtn.disabled = true;
+  try { const r = await API.post("/api/requests", body); location.href = "/results.html?id=" + r.id; }
+  catch (err) { toast(err.message, "danger"); submitBtn.disabled = false; }
+};
+
+(async () => {
+  const today = new Date(), until = new Date(Date.now() + 14 * 864e5);
+  form.date_from.value = iso(today); form.date_to.value = iso(until);
+  let type = qs("type") || "psychologist";
+  if (qs("from")) {
+    prefill = await API.get("/api/requests/" + qs("from"));
+    type = prefill.specialist_type;
+    form.max_price.value = Math.round(prefill.max_price); form.session_format.value = prefill.session_format;
+    form.min_experience.value = prefill.min_experience ?? ""; form.date_from.value = prefill.date_from; form.date_to.value = prefill.date_to;
+    const w = prefill.weights.map(x => x.criterion);
+    order = [...w, ...order.filter(c => !w.includes(c))];
+    if (qs("step") === "2") setStep(2);
+  }
+  toggleOfflineNote();
+  form.date_from.min = iso(today);
+  await loadType(type);
+})();
+</script>
+</body>
+</html>

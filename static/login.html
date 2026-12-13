@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход — Ориентир</title>
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css"><link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="auth">
+  <section class="auth-side">
+    <div>
+      <h2>Подборка, в которой видно, почему каждый специалист вам подходит</h2>
+      <p class="mt-3">Пользователь заполняет анкету и записывается на консультацию. Специалист ведет профиль и расписание.
+        Администратор проверяет квалификацию до того, как профиль попадет в подборку.</p>
+    </div>
+    <div class="demo">Демо-доступ: <code>client@demo.ru</code> и <code>psy1@demo.ru</code> с паролем <code>demo12345</code>,
+      администратор <code>admin@demo.ru</code> / <code>admin12345</code></div>
+  </section>
+  <section class="auth-main"><div class="auth-box">
+    <ul class="nav nav-pills mb-4" role="tablist">
+      <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabLogin">Вход</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabReg">Регистрация</button></li>
+    </ul>
+    <div class="tab-content">
+      <form class="tab-pane fade show active" id="tabLogin">
+        <h3 class="mb-3">Вход в Ориентир</h3>
+        <label class="form-label" for="le">Email</label><input class="form-control mb-3" id="le" name="email" type="email" autocomplete="email" required>
+        <label class="form-label" for="lp">Пароль</label><input class="form-control mb-4" id="lp" name="password" type="password" autocomplete="current-password" required>
+        <button class="btn btn-primary btn-lg w-100">Войти</button>
+      </form>
+      <form class="tab-pane fade" id="tabReg">
+        <h3 class="mb-3">Новая учетная запись</h3>
+        <label class="form-label" for="rn">Имя и фамилия</label><input class="form-control mb-3" id="rn" name="full_name" required minlength="2">
+        <label class="form-label" for="re">Email</label><input class="form-control mb-3" id="re" name="email" type="email" required>
+        <label class="form-label" for="rp">Пароль, не короче 8 символов</label><input class="form-control mb-3" id="rp" name="password" type="password" required minlength="8">
+        <label class="form-label" for="rr">Я регистрируюсь как</label>
+        <select class="form-select mb-3" id="rr" name="role"><option value="client">Пользователь: ищу специалиста</option>
+          <option value="specialist">Специалист: психолог или ментор</option></select>
+        <div class="form-check mb-4"><input class="form-check-input" type="checkbox" name="consent" id="consent" required>
+          <label class="form-check-label small" for="consent">Даю согласие на обработку персональных данных для подбора
+            специалиста и записи на консультацию (Федеральный закон № 152-ФЗ)</label></div>
+        <button class="btn btn-primary btn-lg w-100">Зарегистрироваться</button>
+      </form>
+    </div>
+  </div></section>
+</main>
+<script src="/vendor/bootstrap.bundle.min.js"></script><script src="/js/app.js"></script>
+<script>
+  renderNav("");
+  const home = (u) => qs("next") || ({ client: "/index.html", specialist: "/specialist.html", admin: "/admin.html" })[u.role];
+  tabLogin.onsubmit = async (e) => {
+    e.preventDefault();
+    try { const d = await API.post("/api/auth/login", Object.fromEntries(new FormData(tabLogin))); API.save(d); location.href = home(d.user); }
+    catch (err) { toast(err.message, "danger"); }
+  };
+  tabReg.onsubmit = async (e) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(tabReg)); f.consent = !!f.consent;
+    try { const d = await API.post("/api/auth/register", f); API.save(d); location.href = home(d.user); }
+    catch (err) { toast(err.message, "danger"); }
+  };
+</script>
+</body>
+</html>

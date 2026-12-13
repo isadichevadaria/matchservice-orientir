@@ -1,0 +1,34 @@
+{
+  "queries": 300,
+  "strict_queries": 200,
+  "strict_empty": 86,
+  "strict_recovered_by_one_hint": 63,
+  "nonempty": 300,
+  "empty": 0,
+  "recovered_by_hint": 0,
+  "catalog": {
+    "psychologist": 200,
+    "mentor": 200
+  },
+  "algo": {
+    "x1": 0.56,
+    "x2": 0.797,
+    "days": 4.186,
+    "price": 2376.0,
+    "full_cover": 0.381
+  },
+  "by_price": {
+    "x1": 0.265,
+    "x2": 0.388,
+    "days": 6.847,
+    "price": 1798.0,
+    "full_cover": 0.134
+  },
+  "by_exp": {
+    "x1": 0.272,
+    "x2": 0.326,
+    "days": 6.46,
+    "price": 2870.667,
+    "full_cover": 0.137
+  }
+}

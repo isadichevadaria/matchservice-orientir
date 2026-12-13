@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ориентир — подбор психолога или ментора</title>
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css"><link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main>
+  <div class="hero-band"><div class="container">
+  <section class="hero row g-5 align-items-center">
+    <div class="col-lg-6">
+      <h1>Психолог или ментор, выбор которого понятен</h1>
+      <p class="lead">Ответьте на вопросы анкеты за пару минут: темы, бюджет, удобное время и что для вас важнее.
+        Сервис покажет до пяти проверенных специалистов и объяснит, за счет чего каждый из них оказался в подборке.</p>
+      <div class="choose">
+        <a href="/request.html?type=psychologist">
+          <span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 18c2.5-1 4-3 4-6a4 4 0 0 1 8 0c0 3 1.5 5 4 6"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg></span>
+          <span><span class="t d-block">Подобрать психолога</span><span class="d">Выгорание, тревога, отношения, самооценка</span></span>
+          <span class="go">Начать</span>
+        </a>
+        <a href="/request.html?type=mentor">
+          <span class="ic"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19h16"/><path d="M6 19v-5M11 19V10M16 19V6"/><path d="M14 6h4v4"/></svg></span>
+          <span><span class="t d-block">Подобрать ментора</span><span class="d">Смена профессии, собеседования, карьерный рост</span></span>
+          <span class="go">Начать</span>
+        </a>
+      </div>
+    </div>
+    <div class="col-lg-6 hero-preview">
+      <div class="specimen" aria-label="Пример объяснения подборки">
+        <div class="specimen-cap"><span>Так выглядит кандидат в подборке</span><span>пример</span></div>
+        <div class="specimen-row">
+          <p class="cand-name">Анастасия Тарасова</p>
+          <div class="text-end"><span class="score">82,2</span></div>
+          <div class="cand-meta">Психолог, стаж 12 лет, онлайн, <b>3 500 ₽</b></div>
+        </div>
+        <div class="mt-3" id="specimenRuler"></div>
+        <div id="specimenBreakdown"></div>
+        <p class="note mb-0">Каждый цвет — вклад одного критерия. Порядок важности критериев вы задаете сами,
+          поэтому видно, почему один специалист стоит выше другого.</p>
+      </div>
+    </div>
+  </section>
+  </div></div>
+  <div class="container">
+  <section class="section">
+    <h2 class="mb-4">Как проходит подбор</h2>
+    <ol class="route">
+      <li><span class="dot">1</span><h3>Анкета на двух экранах</h3>
+        <p>Темы из справочника, бюджет, формат, удобный период и порядок важности критериев. Описывать свое состояние не нужно.</p></li>
+      <li><span class="dot">2</span><h3>Подборка с объяснением</h3>
+        <p>До пяти специалистов, прошедших проверку квалификации, с разложением оценки по критериям.</p></li>
+      <li><span class="dot">3</span><h3>Запись на свободное время</h3>
+        <p>Выбираете слот в карточке специалиста. Если он откажет, сервис сразу предложит следующего кандидата.</p></li>
+    </ol>
+  </section>
+  <p class="fine pb-4">Сервис сопоставляет запрос с профилями специалистов и не проводит диагностику.
+    Если вам нужна срочная помощь, звоните 112.</p>
+  </div>
+</main>
+<footer class="footer"><div class="container">Ориентир — учебный проект веб-сервиса подбора специалистов</div></footer>
+<script src="/vendor/bootstrap.bundle.min.js"></script><script src="/js/app.js"></script>
+<script>
+  renderNav("index.html");
+  const u = API.user();
+  if (u && u.role === "specialist") location.href = "/specialist.html";
+  if (u && u.role === "admin") location.href = "/admin.html";
+  const sample = [
+    { criterion: "directions", title: "Направления", points: 22.2 }, { criterion: "experience", title: "Опыт", points: 26.7 },
+    { criterion: "extras", title: "Метод", points: 20.0 }, { criterion: "price", title: "Стоимость", points: 13.3 },
+    { criterion: "availability", title: "Доступность", points: 0.0 },
+  ];
+  specimenRuler.innerHTML = ruler(sample, true);
+  specimenBreakdown.innerHTML = breakdown(sample, "psychologist");
+</script>
+</body>
+</html>

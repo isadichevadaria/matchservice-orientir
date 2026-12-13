@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Подборка — Ориентир</title>
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css"><link rel="stylesheet" href="/css/style.css?v=mobile-actions-1">
+</head>
+<body>
+<div id="nav"></div>
+<main class="container page results-page">
+  <div class="mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3"><h1 class="m-0" id="title" style="font-size:2rem">Подборка</h1>
+      <div class="d-flex align-items-center gap-1">
+        <a class="btn btn-quiet" id="editBtn">Изменить условия</a>
+        <button class="btn btn-quiet d-inline-flex align-items-center justify-content-center p-2" type="button" id="refreshBtn"
+          aria-label="Обновить подборку" title="Обновить подборку" onclick="refreshSelection()" disabled>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+            <path d="M21 3v5h-5"/>
+          </svg>
+        </button>
+      </div></div>
+    <div class="request-summary" id="summary"></div>
+  </div>
+  <div id="banner"></div>
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-2" id="legendCard">
+    <div class="weights-legend" id="legend"></div>
+    <div class="muted">Оценка от 0 до 100: сумма вкладов критериев с вашими весами<br>
+      <span class="small">Значения округлены; сумма показанных вкладов может незначительно отличаться от итоговой оценки.</span></div>
+  </div>
+  <div id="list"></div>
+</main>
+
+<div class="modal fade" id="profileModal" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+  <div class="modal-header"><h5 class="modal-title" id="pmTitle"></h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body" id="pmBody"></div>
+</div></div></div>
+
+<script src="/vendor/bootstrap.bundle.min.js"></script><script src="/js/app.js?v=experience-period-1"></script>
+<script>
+renderNav("index.html");
+requireRole("client");
+const id = qs("id");
+let req;
+
+function candidateCard(r, idx) {
+  const e = r.explanation;
+  const tags = r.matched_direction_names.map(n => `<span class="tag">${esc(n)}</span>`).join("")
+             + r.matched_extra_names.map(n => `<span class="tag alt">${esc(n)}</span>`).join("");
+  const best = idx === 0;
+  return `<article class="cand ${best ? "best" : ""}">
+    <div class="cand-pos" aria-label="Позиция">${r.position}</div>
+    <div>
+      ${best ? '<span class="best-label">Лучшее совпадение</span>' : ""}
+      <h2 class="cand-name">${esc(r.name)}</h2>
+      <div class="cand-meta">Стаж ${fmt.years(r.experience_years)}, ${LABELS[r.session_format].toLowerCase()}${r.session_format !== "online" && fmt.place(r) ? ` (${OFFLINE_CITY}, ${esc(fmt.place(r))})` : ""}, <b>${fmt.money(r.price)}</b> за встречу</div>
+      ${ruler(e.criteria, idx === 0)}
+      ${breakdown(e.criteria, req.specialist_type)}
+      <div class="tags">${tags || '<span class="muted">Совпадений по темам нет</span>'}</div>
+    </div>
+    <div class="cand-side">
+      <div><div class="lbl">Соответствие</div><span class="score">${num(e.total_points)}</span></div>
+      <div class="slot-note">Ближайшее время<br><b>${fmt.dt(e.nearest_slot)}</b></div>
+      ${r.application_status ? `<div>${badge(r.application_status)}</div>` : ""}
+      <button class="btn ${best ? "btn-primary" : "btn-outline-primary"}" onclick="openProfile(${r.specialist_id})">Профиль и запись</button>
+    </div>
+  </article>`;
+}
+
+async function load() {
+  req = await API.get("/api/requests/" + id);
+  document.getElementById("refreshBtn").disabled = false;
+  editBtn.href = `/request.html?from=${id}&step=2`;
+  title.textContent = req.specialist_type === "mentor" ? "Подборка менторов" : "Подборка психологов";
+  const facts = [...req.directions, ...req.extras].map(d => d.name);
+  facts.push("до " + fmt.money(req.max_price), LABELS[req.session_format].toLowerCase(), `${fmt.date(req.date_from)} – ${fmt.date(req.date_to)}`);
+  if (req.min_experience) facts.push("стаж от " + fmt.years(req.min_experience));
+  summary.innerHTML = facts.map(f => `<span>${esc(f)}</span>`).join("");
+  legend.innerHTML = req.weights.map(w => `<span><i class="swatch" style="background:${CRIT_COLORS[w.criterion]}"></i>${critName(w.criterion, req.specialist_type)} <b>${num(w.weight * 100).replace(/,0$/, "")} %</b></span>`).join("");
+  banner.innerHTML = "";
+  if (!req.recommendations.length) {
+    legendCard.classList.add("d-none");
+    const hint = req.hint;   // подсказка хранится вместе с запросом и доступна в любой сессии
+    list.innerHTML = `<div class="panel empty"><h3>Под эти условия никто не подошел</h3>
+      <p class="muted">Подборка пуста, потому что ни один проверенный специалист не удовлетворяет всем обязательным условиям сразу.</p>
+      ${hint ? `<div class="advice"><div><b>${esc(hint.advice)}.</b><br><span class="muted">Это условие исключило больше всего профилей: ${hint.excluded}.</span></div></div>` : ""}
+      <a class="btn btn-primary" href="/request.html?from=${id}&step=2">Изменить условия</a></div>`;
+    return;
+  }
+  const active = req.recommendations.some(r => ["new", "accepted"].includes(r.application_status));
+  const rejected = req.recommendations.some(r => r.application_status === "rejected");
+  if (rejected && !active) {
+    const n = (await API.get(`/api/requests/${id}/next`)).candidate;
+    banner.innerHTML = n ? `<div class="notice info">
+        <div>Специалист не сможет провести консультацию. Следующий в вашей подборке: <b>${esc(n.name)}</b>, позиция ${n.position}, ${num(n.explanation.total_points)} балла.</div>
+        <button class="btn btn-primary" onclick="openProfile(${n.specialist_id})">Выбрать время</button></div>`
+      : `<div class="notice warn">Свободных кандидатов в подборке не осталось. Измените условия, чтобы получить новую подборку.</div>`;
+  }
+  list.innerHTML = `<div class="candidates">${req.recommendations.map(candidateCard).join("")}</div>`;
+}
+
+async function refreshSelection() {
+  const button = document.getElementById("refreshBtn");
+  if (!req || button.disabled) return;
+  if (req.date_to < mskISODate()) {
+    toast("Период консультации уже прошёл. Измените условия и выберите новые даты.", "warning");
+    return;
+  }
+  const body = {
+    specialist_type: req.specialist_type,
+    directions: req.directions.map(d => d.id),
+    extras: req.extras.map(d => d.id),
+    max_price: Number(req.max_price),
+    session_format: req.session_format,
+    min_experience: req.min_experience ?? null,
+    date_from: req.date_from,
+    date_to: req.date_to,
+    ranks: Object.fromEntries(req.weights.map(w => [w.criterion, w.rank])),
+  };
+  button.disabled = true;
+  button.setAttribute("aria-label", "Обновляем подборку");
+  button.title = "Обновляем подборку…";
+  button.setAttribute("aria-busy", "true");
+  try {
+    const applications = await API.get("/api/applications");
+    if (!applications) return;
+    document.getElementById("activeApplicationNotice")?.remove();
+    const active = applications.some(a => Number(a.request_id) === Number(req.id)
+      && ["new", "accepted"].includes(a.status));
+    if (active) {
+      banner.innerHTML = `<div class="notice warn" id="activeApplicationNotice" role="alert">
+        <div>По этому запросу уже есть действующая заявка. Посмотреть ее можно в разделе «Мои заявки».</div>
+        <a class="btn btn-primary" href="/cabinet.html">Мои заявки</a></div>`;
+      return;
+    }
+    const updated = await API.post("/api/requests", body);
+    location.href = "/results.html?id=" + updated.id;
+  } catch (err) {
+    toast(err.message, "danger");
+  } finally {
+    button.disabled = false;
+    button.setAttribute("aria-label", "Обновить подборку");
+    button.title = "Обновить подборку";
+    button.removeAttribute("aria-busy");
+  }
+}
+
+// Форматы встречи, допустимые и для анкеты, и для специалиста
+function allowedFormats(specFormat) {
+  const offered = specFormat === "both" ? ["online", "offline"] : [specFormat];
+  return offered.filter(f => req.session_format === "any" || req.session_format === f);
+}
+
+async function openProfile(pid) {
+  let p;
+  try {
+    p = await API.get(`/api/specialists/${pid}?date_from=${req.date_from}&date_to=${req.date_to}`);
+  } catch (err) {
+    toast(err.message, "danger");
+    return;
+  }
+  const byCat = {};
+  p.directions.forEach(d => (byCat[d.category] = byCat[d.category] || []).push(d.name));
+  const formats = allowedFormats(p.session_format);
+  const place = fmt.place(p);
+  const formatBlock = formats.length > 1
+    ? `<h6 class="mt-4 mb-2">Формат встречи</h6>
+       <div class="format-choice" role="radiogroup" aria-label="Формат встречи">
+         <input type="radio" name="mformat" id="mfOnline" value="online"><label for="mfOnline">Онлайн<small>ссылка после оплаты</small></label>
+         <input type="radio" name="mformat" id="mfOffline" value="offline"><label for="mfOffline">Очно<small>${OFFLINE_CITY}${place ? ", " + esc(place) : ""}</small></label>
+       </div><div class="small-muted mt-1">Специалист работает в обоих форматах: выберите один перед выбором времени</div>`
+    : `<div class="mt-3 small">Формат встречи: <b>${MEETING_FORMATS[formats[0]]}</b>${formats[0] === "offline" ? ` — ${OFFLINE_CITY}${place ? ", " + esc(place) : ""}; точный адрес специалист укажет после оплаты` : ""}</div>`;
+  pmTitle.textContent = p.name;
+  pmBody.innerHTML = `
+    <div class="verified mb-2">✓ Квалификация проверена администратором</div>
+    <div class="facts"><div>Специализация<b>${LABELS[p.specialist_type]}</b></div><div>Стаж<b>${fmt.years(p.experience_years)}</b></div>
+      <div>Формат<b>${LABELS[p.session_format]}</b></div><div>Стоимость<b>${fmt.money(p.price)}</b></div></div>
+    ${p.session_format !== "online" && place ? `<div class="mb-2"><span class="muted">Очный прием:</span> ${OFFLINE_CITY}, ${esc(place)}</div>` : ""}
+    <p>${esc(p.about)}</p>
+    ${Object.entries(byCat).map(([c, l]) => `<div class="mb-2"><span class="muted">${LABELS[c]}:</span> ${l.map(esc).join(", ")}</div>`).join("")}
+    <h6 class="mt-4 mb-1">Образование и опыт</h6>
+    <ul class="cred-list">${p.credentials.map(c => `<li><span class="k">${LABELS[c.kind]}${credentialPeriod(c) ? ", " + credentialPeriod(c) : ""}</span>${esc(c.title)}, ${esc(c.organization)}</li>`).join("")}</ul>
+    ${formatBlock}
+    <label class="form-label mt-4" for="msg">Комментарий для специалиста</label>
+    <textarea class="form-control" id="msg" rows="2" placeholder="Необязательно"></textarea>
+    <h6 class="mt-4 mb-2">Свободное время в выбранный период <span class="tz-note">(время московское)</span></h6>
+    <div class="slots">${p.free_slots.length ? p.free_slots.map(s => `<button class="slot-btn" onclick="book(${p.id}, ${s.id}, this)">${fmt.day(s.starts_at)}<small>${fmt.time(s.starts_at)} МСК</small></button>`).join("") : '<span class="muted">В выбранный период свободного времени нет</span>'}</div>`;
+  pmBody.dataset.formats = formats.join(",");
+  bootstrap.Modal.getOrCreateInstance(profileModal).show();
+}
+
+async function book(pid, slotId, btn) {
+  const formats = pmBody.dataset.formats.split(",");
+  const chosen = document.querySelector("input[name=mformat]:checked");
+  if (formats.length > 1 && !chosen) {
+    toast("Выберите формат встречи: онлайн или очно", "danger");
+    pmBody.querySelector("input[name=mformat]")?.focus();
+    pmBody.querySelector(".format-choice")?.scrollIntoView({ block: "center" });
+    return;
+  }
+  btn.disabled = true;
+  try {
+    await API.post("/api/applications", { request_id: Number(id), specialist_id: pid, slot_id: slotId,
+      meeting_format: chosen ? chosen.value : formats[0], message: document.getElementById("msg").value || null });
+    bootstrap.Modal.getInstance(profileModal).hide();
+    toast("Время забронировано, заявка отправлена специалисту"); load();
+  } catch (err) { toast(err.message, "danger"); btn.disabled = false; }
+}
+load();
+</script>
+</body>
+</html>

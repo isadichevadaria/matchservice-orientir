@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Модерация — Ориентир</title>
+  <link rel="stylesheet" href="/vendor/bootstrap.min.css"><link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div id="nav"></div>
+<main class="container page" style="max-width:1100px">
+  <div class="page-head"><div><h1>Модерация</h1><div class="sub">Проверка квалификации специалистов и справочник направлений</div></div></div>
+  <div class="stats" id="stats"></div>
+  <ul class="nav nav-tabs mb-3">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tQueue">Проверка профилей</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tDirs">Справочник направлений</button></li>
+  </ul>
+  <div class="tab-content">
+    <div class="tab-pane fade show active" id="tQueue"><div class="row g-3">
+      <div class="col-lg-5"><div class="table-wrap" id="queue"></div></div>
+      <div class="col-lg-7"><div class="panel" id="review"><div class="muted">Выберите профиль в очереди слева</div></div></div>
+    </div></div>
+    <div class="tab-pane fade" id="tDirs">
+      <div class="panel mb-3"><form class="row g-2" id="dirForm">
+        <div class="col-md-3"><select class="form-select" name="specialist_type"><option value="psychologist">Психолог</option><option value="mentor">Ментор</option></select></div>
+        <div class="col-md-3"><select class="form-select" name="category"><option value="topic">Тема запроса</option><option value="method">Метод работы</option>
+          <option value="area">Направление</option><option value="technology">Технология</option><option value="goal">Карьерная задача</option></select></div>
+        <div class="col-md-4"><input class="form-control" name="name" placeholder="Название" required></div>
+        <div class="col-md-2"><button class="btn btn-primary w-100">Добавить</button></div></form></div>
+      <div class="table-wrap"><div class="table-responsive" style="max-height:520px"><table class="table table-sm mb-0 align-middle">
+        <thead><tr><th>Тип</th><th>Категория</th><th>Название</th><th></th></tr></thead><tbody id="dirs"></tbody></table></div></div>
+    </div>
+  </div>
+</main><div class="modal fade" id="editModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><form class="modal-content" id="editForm"><div class="modal-header"><h2 class="h5 modal-title">Редактирование направления</h2><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div><div class="modal-body"><input type="hidden" id="editId"><label for="editName" class="form-label">Название</label><input class="form-control" id="editName" minlength="2" maxlength="150" required><p class="small muted mt-2">Тип и категория сохраняются, чтобы не нарушить существующие запросы.</p></div><div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Отмена</button><button class="btn btn-primary">Сохранить</button></div></form></div></div>
+<script src="/vendor/bootstrap.bundle.min.js"></script><script src="/js/app.js?v=experience-period-1"></script>
+<script>
+renderNav("admin.html");
+requireRole("admin");
+async function loadStats() {
+  const s = await API.get("/api/admin/stats");
+  stats.innerHTML = [["Пользователей", s.clients], ["Проверенных специалистов", s.verified], ["Ожидают проверки", s.pending],
+    ["Запросов на подбор", s.requests], ["Заявок", s.applications], ["Подтвержденных записей", s.accepted]]
+    .map(([t, v]) => `<div class="stat ${t === "Ожидают проверки" && v > 0 ? "hl" : ""}"><div class="v">${v}</div><div class="t">${t}</div></div>`).join("");
+}
+async function loadQueue() {
+  const list = await API.get("/api/admin/profiles?status_filter=pending");
+  queue.innerHTML = list.length ? list.map(p => `<button class="queue-item" onclick="openReview(${p.id}, this)">
+      <div class="d-flex justify-content-between"><span class="n">${esc(p.name)}</span>${badge(p.verification_status)}</div>
+      <div class="small-muted">${LABELS[p.specialist_type]}, стаж ${fmt.years(p.experience_years)}, документов: ${p.credentials}</div></button>`).join("")
+    : `<div class="text-center muted py-4">Очередь пуста</div>`;
+}
+async function openReview(id, el) {
+  document.querySelectorAll(".queue-item").forEach(b => b.classList.toggle("active", b === el));
+  let p;
+  try { p = await API.get("/api/admin/profiles/" + id); }
+  catch (err) { toast(err.message, "danger"); return; }
+  if (!p) return;
+  review.dataset.profileId = String(p.id);
+  review.dataset.reviewVersion = p.review_version;
+  const categories = [
+    ["topic", "Темы запросов"], ["method", "Методы работы"],
+    ["area", "Направления"], ["technology", "Технологии"], ["goal", "Карьерные задачи"],
+  ];
+  const directionGroups = categories.map(([category, title]) => {
+    const directions = p.directions.filter(d => d.category === category);
+    if (!directions.length) return "";
+    return `<div class="mb-3"><div class="chip-group-title">${title}</div>
+      <div class="d-flex flex-wrap gap-1">${directions.map(d => `<span class="tag">${esc(d.name)}</span>`).join("")}</div></div>`;
+  }).join("");
+  review.innerHTML = `<h3>${esc(p.name)}</h3>
+    <div class="small-muted mb-2">${LABELS[p.specialist_type]}, стаж ${fmt.years(p.experience_years)}, ${fmt.money(p.price)}, ${LABELS[p.session_format].toLowerCase()}${p.session_format !== "online" && fmt.place(p) ? ` (${OFFLINE_CITY}, ${esc(fmt.place(p))})` : ""}</div>
+    <p class="small">${esc(p.about)}</p>
+    ${directionGroups}
+    <h6 class="mt-3">Отметьте подтвержденные сведения</h6>
+    ${p.credentials.map(c => `<div class="form-check"><input class="form-check-input" type="checkbox" value="${c.id}" id="c${c.id}" name="cred" ${c.file_name ? "" : "disabled"}>
+      <label class="form-check-label small" for="c${c.id}">${LABELS[c.kind]}: ${esc(c.title)}, ${esc(c.organization)}${credentialPeriod(c) ? ", " + credentialPeriod(c) : ""}</label>
+      <div class="mb-2">${c.file_name ? credentialDownloadButton(c) : '<span class="small-muted">Документ не прикреплён — подтвердить нельзя</span>'}</div></div>`).join("")}
+    <textarea class="form-control mt-3" id="comment" rows="2" placeholder="Комментарий (обязателен при возврате на доработку)"></textarea>
+    <div class="d-flex gap-2 mt-3"><button class="btn btn-success" onclick="decide(${p.id},'verified')">Подтвердить профиль</button>
+      <button class="btn btn-outline-danger" onclick="decide(${p.id},'rejected')">Вернуть на доработку</button></div>`;
+}
+async function decide(id, decision) {
+  if (review.dataset.profileId !== String(id) || !review.dataset.reviewVersion) return;
+  const checked = [...document.querySelectorAll("input[name=cred]:checked")].map(i => Number(i.value));
+  try { await API.post(`/api/admin/profiles/${id}/review`, {
+      decision, comment: comment.value, checked_credentials: checked, review_version: review.dataset.reviewVersion });
+    toast(decision === "verified" ? "Профиль подтвержден" : "Профиль возвращен на доработку");
+    delete review.dataset.reviewVersion;
+    delete review.dataset.profileId;
+    review.innerHTML = '<div class="muted">Выберите профиль в очереди слева</div>'; loadQueue(); loadStats(); }
+  catch (err) {
+    if (err.message.startsWith("Профиль изменился после открытия.")) {
+      delete review.dataset.reviewVersion;
+      delete review.dataset.profileId;
+      review.innerHTML = `<div class="notice warn" role="alert"><div>${esc(err.message)}</div>
+        <button type="button" class="btn btn-primary" onclick="openReview(${id}, document.querySelector('.queue-item.active'))">Повторно открыть профиль</button></div>`;
+    } else {
+      toast(err.message, "danger");
+    }
+  }
+}
+let dirList = [];
+async function loadDirs() {
+  const list = await API.get("/api/directions");
+  dirList = list;
+  dirs.innerHTML = list.map(d => `<tr><td>${LABELS[d.specialist_type]}</td><td>${LABELS[d.category]}</td><td>${esc(d.name)}</td>
+    <td class="text-end"><button class="btn btn-sm btn-outline-primary" onclick="editDir(${d.id})">Изменить</button> <button class="btn btn-sm btn-link text-danger" onclick="delDir(${d.id})">удалить</button></td></tr>`).join("");
+}
+dirForm.onsubmit = async (e) => { e.preventDefault();
+  try { await API.post("/api/admin/directions", Object.fromEntries(new FormData(dirForm))); dirForm.reset(); toast("Направление добавлено"); loadDirs(); }
+  catch (err) { toast(err.message, "danger"); } };
+function editDir(id) { const d = dirList.find(x => x.id === id); document.getElementById('editId').value=id; document.getElementById('editName').value=d.name; bootstrap.Modal.getOrCreateInstance(document.getElementById('editModal')).show(); }
+document.getElementById('editForm').onsubmit=async e=>{e.preventDefault(); const id=Number(document.getElementById('editId').value); const d=dirList.find(x=>x.id===id); try { await API.put(`/api/admin/directions/${id}`, {specialist_type:d.specialist_type,category:d.category,name:document.getElementById('editName').value}); bootstrap.Modal.getInstance(document.getElementById('editModal')).hide(); toast('Название обновлено'); loadDirs(); } catch(err){toast(err.message,'danger');}};
+async function delDir(id) { try { await API.del("/api/admin/directions/" + id); loadDirs(); } catch (err) { toast(err.message, "danger"); } }
+loadStats(); loadQueue(); loadDirs();
+</script>
+</body>
+</html>

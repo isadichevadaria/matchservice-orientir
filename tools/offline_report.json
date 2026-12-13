@@ -1,0 +1,49 @@
+{
+  "queries": 100,
+  "future_period_queries": 50,
+  "comparisons": 500,
+  "max_abs_error": 0,
+  "mean_top5_coverage": 0.9973333333333333,
+  "load": [
+    {
+      "profiles": 100,
+      "admissible": 26,
+      "runs": 30,
+      "mean_ms": 0.473,
+      "p95_ms": 0.514,
+      "max_ms": 0.568
+    },
+    {
+      "profiles": 500,
+      "admissible": 139,
+      "runs": 30,
+      "mean_ms": 2.477,
+      "p95_ms": 3.306,
+      "max_ms": 3.802
+    },
+    {
+      "profiles": 1000,
+      "admissible": 275,
+      "runs": 30,
+      "mean_ms": 4.756,
+      "p95_ms": 4.977,
+      "max_ms": 5.281
+    },
+    {
+      "profiles": 5000,
+      "admissible": 1284,
+      "runs": 30,
+      "mean_ms": 25.325,
+      "p95_ms": 29.775,
+      "max_ms": 32.547
+    },
+    {
+      "profiles": 10000,
+      "admissible": 2542,
+      "runs": 30,
+      "mean_ms": 50.769,
+      "p95_ms": 61.289,
+      "max_ms": 61.713
+    }
+  ]
+}
