@@ -123,10 +123,10 @@ function renderNav(active) {
   <header class="topbar"><nav class="navbar navbar-expand-md">
     <div class="container">
       <a class="brand me-4" href="/index.html">${BRAND_MARK}Ориентир</a>
-      <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navMain" aria-label="Меню"><span class="navbar-toggler-icon"></span></button>
+      <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navMain" aria-controls="navMain" aria-expanded="false" aria-label="Меню"><span class="navbar-toggler-icon"></span></button>
       <div class="collapse navbar-collapse" id="navMain">
         <ul class="navbar-nav me-auto gap-1">${links.map(([h, t]) => `<li class="nav-item"><a class="nav-link ${active === h ? "active" : ""}" href="/${h}">${t}</a></li>`).join("")}</ul>
-        <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+        <div class="nav-actions">
           ${u ? `<span class="user-name d-none d-lg-inline me-2">${esc(u.full_name)}</span>
                  ${showSupport ? '<button class="btn btn-sm btn-quiet" data-bs-toggle="modal" data-bs-target="#supportModal">Поддержка</button>' : ""}
                  <button class="btn btn-sm btn-quiet" onclick="API.logout()">Выйти</button>`

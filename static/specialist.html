@@ -36,21 +36,21 @@
         <div class="col-lg-7"><form class="panel" id="profileForm">
           <div class="panel-title mb-3">Профиль</div>
           <div class="row g-2">
-            <div class="col-6"><label class="form-label">Тип</label><select class="form-select" name="specialist_type" id="ptype">
+            <div class="col-12 col-sm-6"><label class="form-label">Тип</label><select class="form-select" name="specialist_type" id="ptype">
               <option value="psychologist">Психолог</option><option value="mentor">Ментор</option></select></div>
-            <div class="col-6"><label class="form-label">Формат</label><select class="form-select" name="session_format">
+            <div class="col-12 col-sm-6"><label class="form-label">Формат</label><select class="form-select" name="session_format">
               <option value="online">Онлайн</option><option value="offline">Очно</option><option value="both">Онлайн и очно</option></select></div>
             <div class="col-12" id="offlineFields"><div class="small-muted mb-1">Очный прием — только в Москве. Укажите район и (или) станцию метро</div>
-              <div class="row g-2"><div class="col-6"><label class="form-label" for="pDistrict">Район</label><input class="form-control" id="pDistrict" name="district" maxlength="100" placeholder="Хамовники"></div>
-              <div class="col-6"><label class="form-label" for="pMetro">Метро</label><input class="form-control" id="pMetro" name="metro" maxlength="100" placeholder="Парк культуры"></div></div></div>
-            <div class="col-6"><label class="form-label">Стаж, лет</label><input class="form-control" type="number" name="experience_years" min="0" max="70" required></div>
-            <div class="col-6"><label class="form-label" for="profilePrice">Стоимость встречи, ₽</label>
+              <div class="row g-2"><div class="col-12 col-sm-6"><label class="form-label" for="pDistrict">Район</label><input class="form-control" id="pDistrict" name="district" maxlength="100" placeholder="Хамовники"></div>
+              <div class="col-12 col-sm-6"><label class="form-label" for="pMetro">Метро</label><input class="form-control" id="pMetro" name="metro" maxlength="100" placeholder="Парк культуры"></div></div></div>
+            <div class="col-12 col-sm-6"><label class="form-label">Стаж, лет</label><input class="form-control" type="number" name="experience_years" min="0" max="70" required></div>
+            <div class="col-12 col-sm-6"><label class="form-label" for="profilePrice">Стоимость встречи, ₽</label>
               <input class="form-control" id="profilePrice" type="number" name="price" min="1" max="1000000" step="1" required>
             </div>
           </div>
           <label class="form-label mt-2">О себе</label><textarea class="form-control" name="about" rows="3"></textarea>
           <label class="form-label mt-3">Направления и признаки из справочника</label><div id="dirChips"></div>
-          <div class="d-flex gap-2 mt-3"><button class="btn btn-primary">Сохранить профиль</button>
+          <div class="d-flex gap-2 mt-3 profile-actions"><button class="btn btn-primary">Сохранить профиль</button>
             <button type="button" class="btn btn-outline-primary" id="submitReview">Отправить на проверку</button></div>
           <div class="small-muted mt-2" id="reviewHint">Для отправки на проверку прикрепите хотя бы один документ об образовании или опыте.</div>
         </form></div>
