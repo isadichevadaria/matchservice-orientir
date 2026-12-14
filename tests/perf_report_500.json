@@ -1,9 +1,9 @@
 {
   "profiles": 500,
   "runs": 30,
-  "mean_s": 0.066,
-  "median_s": 0.063,
-  "p95_s": 0.077,
-  "max_s": 0.097,
-  "admissible": 199
+  "mean_s": 0.065,
+  "median_s": 0.062,
+  "p95_s": 0.075,
+  "max_s": 0.103,
+  "admissible": 185
 }

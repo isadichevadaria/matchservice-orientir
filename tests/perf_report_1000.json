@@ -3,7 +3,7 @@
   "runs": 30,
   "mean_s": 0.106,
   "median_s": 0.1,
-  "p95_s": 0.137,
-  "max_s": 0.146,
-  "admissible": 394
+  "p95_s": 0.134,
+  "max_s": 0.138,
+  "admissible": 378
 }
