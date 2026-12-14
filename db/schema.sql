@@ -50,17 +50,15 @@ CREATE TABLE credentials (
     year           smallint     CHECK (year BETWEEN 1950 AND 2100),
     start_date     date,
     end_date       date,
-    is_current     boolean      NOT NULL DEFAULT false,
     is_checked     boolean      NOT NULL DEFAULT false,
     file_name      varchar(150),
     file_key       varchar(50),
     file_type      varchar(50),
     file_size      integer,
     CONSTRAINT ck_credentials_work_period CHECK (
-        (start_date IS NULL AND end_date IS NULL AND NOT is_current)
+        (start_date IS NULL AND end_date IS NULL)
         OR (kind = 'experience' AND year IS NULL AND start_date IS NOT NULL
-            AND ((is_current AND end_date IS NULL)
-                 OR (NOT is_current AND end_date IS NOT NULL AND end_date >= start_date)))
+            AND (end_date IS NULL OR end_date >= start_date))
     )
 );
 
@@ -106,7 +104,6 @@ CREATE TABLE match_requests (
 CREATE TABLE request_directions (
     request_id    bigint  NOT NULL REFERENCES match_requests (id) ON DELETE CASCADE,
     direction_id  bigint  NOT NULL REFERENCES directions (id),
-    is_primary    boolean NOT NULL,    -- true: основное направление (D_q), false: доп. предпочтение (M_q)
     PRIMARY KEY (request_id, direction_id)
 );
 
@@ -148,8 +145,7 @@ CREATE TABLE availability_slots (
 CREATE TABLE applications (
     id              bigserial    PRIMARY KEY,
     request_id      bigint       NOT NULL REFERENCES match_requests (id) ON DELETE CASCADE,
-    specialist_id   bigint       NOT NULL REFERENCES specialist_profiles (id) ON DELETE CASCADE,
-    slot_id         bigint       NOT NULL REFERENCES availability_slots (id),
+    slot_id         bigint       NOT NULL REFERENCES availability_slots (id) ON DELETE CASCADE,
     status          varchar(20)  NOT NULL DEFAULT 'new'
                     CHECK (status IN ('new', 'accepted', 'rejected', 'cancelled')),
     message         text,
@@ -182,4 +178,4 @@ CREATE INDEX ix_reviews_specialist     ON verification_reviews (specialist_id);
 CREATE INDEX ix_requests_user          ON match_requests (user_id);
 CREATE INDEX ix_recommendations_req    ON recommendations (request_id);
 CREATE INDEX ix_applications_request   ON applications (request_id);
-CREATE INDEX ix_applications_spec      ON applications (specialist_id, status);
+CREATE INDEX ix_applications_slot      ON applications (slot_id);

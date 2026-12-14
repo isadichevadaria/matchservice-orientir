@@ -61,7 +61,6 @@ class credentials #DAE8FC {
   year : smallint
   start_date : date
   end_date : date
-  is_current : boolean
   is_checked : boolean
   file_name : varchar(150)
   file_key : varchar(50)
@@ -98,8 +97,6 @@ class match_requests #D5E8D4 {
 class request_directions #D5E8D4 {
   ● <color:#D9534F>request_id : bigint «PK, FK»</color>
   ● <color:#C9A400>direction_id : bigint «PK, FK»</color>
-  --
-  is_primary : boolean
 }
 
 class criterion_weights #D5E8D4 {
@@ -136,7 +133,6 @@ class applications #FFE6CC {
   ● id : bigint «PK»
   --
   <color:#D9534F>request_id : bigint «FK»</color>
-  <color:#2E8B57>specialist_id : bigint «FK»</color>
   <color:#E07B00>slot_id : bigint «FK»</color>
   status : varchar(20)
   message : text
@@ -172,7 +168,6 @@ verification_reviews::admin_id "0..*" --> "1" users::id #6A5ACD
 credentials::specialist_id "0..*" --> "1" specialist_profiles::id #2E8B57
 verification_reviews::specialist_id "0..*" --> "1" specialist_profiles::id #2E8B57
 availability_slots::specialist_id "0..*" --> "1" specialist_profiles::id #2E8B57
-applications::specialist_id "0..*" --> "1" specialist_profiles::id #2E8B57
 recommendations::specialist_id "0..*" --> "1" specialist_profiles::id #2E8B57
 specialist_directions::specialist_id "0..*" --> "1" specialist_profiles::id #2E8B57
 

@@ -62,13 +62,13 @@ def test_work_period_lifecycle(base_url, document_case, anon, is_current):
     assert response.status_code == 201, response.text
     credential_id = response.json()["id"]
     assert response.json()["year"] is None
+    assert response.json()["is_current"] is is_current
     assert upload(base_url, specialist, credential_id).status_code == 200
 
     with engine.connect() as conn:
         record = conn.execute(text("SELECT * FROM credentials WHERE id = :id"), {"id": credential_id}).mappings().one()
         assert record["start_date"] == date(2020, 9, 1)
         assert record["end_date"] == (None if is_current else date(2023, 6, 1))
-        assert record["is_current"] is is_current
         assert record["year"] is None
 
     admin = login(base_url, "admin@demo.ru", "admin12345")
@@ -112,18 +112,17 @@ def test_period_migration_preserves_legacy_years_and_enforces_consistency(base_u
             conn.exec_driver_sql(migration)
         old = conn.exec_driver_sql("SELECT * FROM credentials ORDER BY id").mappings().all()
         assert [r["year"] for r in old] == [2010, 2015]
-        assert all(r["start_date"] is None and r["end_date"] is None and not r["is_current"] for r in old)
-        conn.exec_driver_sql("""INSERT INTO credentials (id, kind, start_date, is_current)
-            VALUES (3, 'experience', '2020-09-01', true)""")
+        assert all(r["start_date"] is None and r["end_date"] is None for r in old)
+        conn.exec_driver_sql("""INSERT INTO credentials (id, kind, start_date)
+            VALUES (3, 'experience', '2020-09-01')""")
         conn.exec_driver_sql("""INSERT INTO credentials (id, kind, start_date, end_date)
             VALUES (4, 'experience', '2020-09-01', '2023-06-01')""")
         for values in [
-            "('experience', NULL, '2020-01-01', '2019-01-01', false)",
-            "('experience', NULL, '2020-01-01', '2021-01-01', true)",
-            "('experience', NULL, NULL, NULL, true)",
-            "('experience', NULL, '2020-01-01', NULL, false)",
-            "('education', NULL, '2020-01-01', NULL, true)",
-            "('experience', 2020, '2020-01-01', NULL, true)",
+            "('experience', NULL, '2020-01-01', '2019-01-01')",
+            "('experience', NULL, NULL, '2021-01-01')",
+            "('education', NULL, '2020-01-01', NULL)",
+            "('training', NULL, '2020-01-01', '2021-01-01')",
+            "('experience', 2020, '2020-01-01', NULL)",
         ]:
             with pytest.raises(IntegrityError), conn.begin_nested():
-                conn.exec_driver_sql("INSERT INTO credentials (kind, year, start_date, end_date, is_current) VALUES " + values)
+                conn.exec_driver_sql("INSERT INTO credentials (kind, year, start_date, end_date) VALUES " + values)

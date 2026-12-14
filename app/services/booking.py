@@ -92,10 +92,9 @@ def create_application(db: Connection, user: dict, data) -> dict:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Слот не входит в период, указанный в анкете")
 
     try:
-        app_id = scalar(db, """INSERT INTO applications (request_id, specialist_id, slot_id, status, message,
-                                                         meeting_format)
-                               VALUES (:r, :s, :slot, 'new', :m, :f) RETURNING id""",
-                        r=data.request_id, s=data.specialist_id, slot=data.slot_id, m=data.message,
+        app_id = scalar(db, """INSERT INTO applications (request_id, slot_id, status, message, meeting_format)
+                               VALUES (:r, :slot, 'new', :m, :f) RETURNING id""",
+                        r=data.request_id, slot=data.slot_id, m=data.message,
                         f=meeting_format)
     except IntegrityError:  # частичные уникальные индексы по слоту и по запросу
         raise HTTPException(status.HTTP_409_CONFLICT, "Слот уже забронирован, выберите другое время")
@@ -109,13 +108,13 @@ def create_application(db: Connection, user: dict, data) -> dict:
 
 
 APPLICATION_SQL = """
-SELECT a.id, a.request_id, a.specialist_id, a.slot_id, a.status, a.message,
+SELECT a.id, a.request_id, s.specialist_id, a.slot_id, a.status, a.message,
        a.created_at, a.updated_at, a.payment_status, a.meeting_format, a.meeting_link, a.meeting_address,
        s.starts_at, s.ends_at, su.full_name AS specialist_name, cu.full_name AS client_name,
        m.specialist_type, p.district, p.metro
   FROM applications a
   JOIN availability_slots s ON s.id = a.slot_id
-  JOIN specialist_profiles p ON p.id = a.specialist_id
+  JOIN specialist_profiles p ON p.id = s.specialist_id
   JOIN users su ON su.id = p.user_id
   JOIN match_requests m ON m.id = a.request_id
   JOIN users cu ON cu.id = m.user_id
@@ -133,7 +132,8 @@ def _release_slot(db: Connection, slot_id: int) -> None:
 def decide(db: Connection, user: dict, app_id: int, decision: str) -> dict:
     app = row(db, """SELECT a.*, p.user_id AS spec_user, cu.email AS client_email
                        FROM applications a
-                       JOIN specialist_profiles p ON p.id = a.specialist_id
+                       JOIN availability_slots s ON s.id = a.slot_id
+                       JOIN specialist_profiles p ON p.id = s.specialist_id
                        JOIN match_requests m ON m.id = a.request_id
                        JOIN users cu ON cu.id = m.user_id
                       WHERE a.id = :id FOR UPDATE OF a""", id=app_id)
@@ -161,9 +161,9 @@ def cancel(db: Connection, user: dict, app_id: int) -> dict:
     app = row(db, """SELECT a.*, m.user_id, u.email AS specialist_email, s.starts_at
                       FROM applications a
                       JOIN match_requests m ON m.id = a.request_id
-                      JOIN specialist_profiles p ON p.id = a.specialist_id
-                      JOIN users u ON u.id = p.user_id
                       JOIN availability_slots s ON s.id = a.slot_id
+                      JOIN specialist_profiles p ON p.id = s.specialist_id
+                      JOIN users u ON u.id = p.user_id
                       WHERE a.id = :id FOR UPDATE OF a""", id=app_id)
     if not app or app["user_id"] != user["id"]:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Заявка не найдена")
@@ -181,8 +181,11 @@ def cancel(db: Connection, user: dict, app_id: int) -> dict:
 
 
 def demo_pay(db: Connection, user: dict, app_id: int) -> dict:
-    app = row(db, """SELECT a.*, m.user_id FROM applications a JOIN match_requests m ON m.id=a.request_id
-                      WHERE a.id=:id FOR UPDATE OF a""", id=app_id)
+    app = row(db, """SELECT a.*, s.specialist_id, m.user_id
+                       FROM applications a
+                       JOIN availability_slots s ON s.id = a.slot_id
+                       JOIN match_requests m ON m.id = a.request_id
+                      WHERE a.id = :id FOR UPDATE OF a""", id=app_id)
     if not app or app["user_id"] != user["id"]:
         raise HTTPException(404, "Заявка не найдена")
     if app["status"] != "accepted" or app["payment_status"] not in ("pending", "paid_demo"):
@@ -205,7 +208,8 @@ def set_address(db: Connection, user: dict, app_id: int, address: str) -> dict:
     """Адрес очной встречи вводит специалист после подтверждения оплаты (только Москва)."""
     app = row(db, """SELECT a.*, p.user_id AS spec_user, cu.email AS client_email
                        FROM applications a
-                       JOIN specialist_profiles p ON p.id = a.specialist_id
+                       JOIN availability_slots s ON s.id = a.slot_id
+                       JOIN specialist_profiles p ON p.id = s.specialist_id
                        JOIN match_requests m ON m.id = a.request_id
                        JOIN users cu ON cu.id = m.user_id
                       WHERE a.id = :id FOR UPDATE OF a""", id=app_id)

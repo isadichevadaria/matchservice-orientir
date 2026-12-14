@@ -84,7 +84,8 @@ def create_and_match(db: Connection, user_id: int, data) -> dict:
         e=data.min_experience, df=date_from, dt=date_to,
         h=json.dumps(result.hint, ensure_ascii=False) if result.hint else None)
     for d in main | extra:
-        execute(db, "INSERT INTO request_directions VALUES (:r, :d, :p)", r=request_id, d=d, p=d in main)
+        execute(db, "INSERT INTO request_directions (request_id, direction_id) VALUES (:r, :d)",
+                r=request_id, d=d)
     for c, rank in result.ranks.items():
         execute(db, "INSERT INTO criterion_weights VALUES (:r, :c, :rank, :w)",
                 r=request_id, c=c, rank=rank, w=round(result.weights[c], 4))
@@ -107,9 +108,10 @@ def get_request(db: Connection, request_id: int, user_id: int | None) -> dict | 
     req = row(db, "SELECT * FROM match_requests WHERE id = :id", id=request_id)
     if not req or (user_id is not None and req["user_id"] != user_id):
         return None
-    dirs = rows(db, """SELECT d.id, d.name, rd.is_primary FROM request_directions rd
+    dirs = rows(db, """SELECT d.id, d.name, d.category = ANY(:main_categories) AS is_primary
+                         FROM request_directions rd
                          JOIN directions d ON d.id = rd.direction_id WHERE rd.request_id = :r ORDER BY d.name""",
-                r=request_id)
+                r=request_id, main_categories=sorted(MAIN_CATEGORIES))
     weights = rows(db, "SELECT criterion, rank, weight FROM criterion_weights WHERE request_id = :r ORDER BY rank",
                    r=request_id)
     recs = rows(db, """
@@ -117,7 +119,8 @@ def get_request(db: Connection, request_id: int, user_id: int | None) -> dict | 
                u.full_name AS name, p.price, p.experience_years, p.session_format, p.about,
                p.district, p.metro,
                (SELECT a.status FROM applications a
-                 WHERE a.request_id = r.request_id AND a.specialist_id = r.specialist_id
+                 JOIN availability_slots booked ON booked.id = a.slot_id
+                 WHERE a.request_id = r.request_id AND booked.specialist_id = r.specialist_id
                  ORDER BY a.created_at DESC LIMIT 1) AS application_status
           FROM recommendations r
           JOIN specialist_profiles p ON p.id = r.specialist_id
@@ -152,7 +155,8 @@ def next_candidate(db: Connection, request_id: int) -> dict | None:
            AND (m.min_experience IS NULL OR p.experience_years >= m.min_experience)
            AND (m.session_format = 'any' OR p.session_format IN (m.session_format, 'both'))
            AND NOT EXISTS (SELECT 1 FROM applications a
-                            WHERE a.request_id = r.request_id AND a.specialist_id = r.specialist_id)
+                            JOIN availability_slots booked ON booked.id = a.slot_id
+                            WHERE a.request_id = r.request_id AND booked.specialist_id = r.specialist_id)
            AND EXISTS (SELECT 1 FROM availability_slots s
                         WHERE s.specialist_id = r.specialist_id AND NOT s.is_booked
                           AND s.starts_at >= GREATEST(:now, m.date_from::timestamp AT TIME ZONE 'Europe/Moscow')

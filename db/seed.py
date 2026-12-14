@@ -148,13 +148,12 @@ def seed(n_psy: int = 24, n_mentor: int = 20, rng_seed: int = 26, upload_dir: Pa
                     start_date = date(year - exp, 1, 1) if kind == "experience" else None
                     # Чередуем текущую и завершённую работу без изменения генератора случайных данных.
                     end_date = date(year - 1, 12, 1) if kind == "experience" and i % 2 == 0 else None
-                    is_current = kind == "experience" and end_date is None
                     execute(db, """INSERT INTO credentials (specialist_id, kind, title, organization, year, is_checked,
-                                                            start_date, end_date, is_current,
+                                                            start_date, end_date,
                                                             file_name, file_key, file_type, file_size)
-                                   VALUES (:s, :k, :t, :o, :y, :c, :sd, :ed, :current, :fn, :fk, :ft, :fs)""",
+                                   VALUES (:s, :k, :t, :o, :y, :c, :sd, :ed, :fn, :fk, :ft, :fs)""",
                             s=pid, k=kind, t=title, o=org, y=None if start_date else y,
-                            sd=start_date, ed=end_date, current=is_current, c=status == "verified" and key is not None,
+                            sd=start_date, ed=end_date, c=status == "verified" and key is not None,
                             fn="document.pdf" if key else None, fk=key,
                             ft="application/pdf" if key else None, fs=len(DEMO_PDF) if key else None)
                 if status == "verified":

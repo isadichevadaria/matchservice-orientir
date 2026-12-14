@@ -35,7 +35,8 @@ def profile_details(db: Connection, profile_id: int, date_from: Optional[date] =
                                     JOIN directions d ON d.id = sd.direction_id
                                    WHERE sd.specialist_id = :id ORDER BY d.category, d.name""", id=profile_id)
     p["credentials"] = rows(db, """SELECT id, kind, title, organization, year, start_date, end_date,
-                                         is_current, is_checked FROM credentials
+                                         (start_date IS NOT NULL AND end_date IS NULL) AS is_current,
+                                         is_checked FROM credentials
                                     WHERE specialist_id = :id
                                     ORDER BY COALESCE(start_date, make_date(year, 1, 1)) DESC NULLS LAST,
                                              id DESC""", id=profile_id)

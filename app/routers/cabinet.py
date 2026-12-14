@@ -92,10 +92,11 @@ def add_credential(data: CredentialIn, user: dict = Depends(specialist_only), db
     row(db, "SELECT id FROM specialist_profiles WHERE id = :id FOR UPDATE", id=pid)
     reset_verification(db, pid)
     return row(db, """INSERT INTO credentials (specialist_id, kind, title, organization, year,
-                                               start_date, end_date, is_current)
-                      VALUES (:s, :k, :t, :o, :y, :sd, :ed, :current) RETURNING *""",
+                                               start_date, end_date)
+                      VALUES (:s, :k, :t, :o, :y, :sd, :ed)
+                      RETURNING *, (start_date IS NOT NULL AND end_date IS NULL) AS is_current""",
                s=pid, k=data.kind, t=data.title, o=data.organization, y=data.year,
-               sd=data.start_date, ed=data.end_date, current=data.is_current)
+               sd=data.start_date, ed=data.end_date)
 
 
 @router.delete("/credentials/{cred_id}", status_code=204)

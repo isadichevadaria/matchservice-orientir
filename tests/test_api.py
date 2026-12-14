@@ -63,7 +63,18 @@ def test_roles_are_enforced(anon, new_client, base_url):
 
 
 def test_recommendations_satisfy_constraints(new_client, directions, anon):
-    res = make_request(new_client(), directions, max_price=3500, min_experience=5)
+    client = new_client()
+    res = make_request(client, directions, max_price=3500, min_experience=5)
+    known = directions("psychologist")
+    main_ids = {known[name] for name in ("Выгорание", "Стресс на работе", "Самооценка")}
+    extra_ids = {known["Когнитивно-поведенческая терапия (КПТ)"]}
+    saved = client.get(f"/api/requests/{res['id']}")
+    assert saved.status_code == 200, saved.text
+    for data in (res, saved.json()):
+        assert {d["id"] for d in data["directions"]} == main_ids
+        assert {d["id"] for d in data["extras"]} == extra_ids
+        assert all(d["is_primary"] is True for d in data["directions"])
+        assert all(d["is_primary"] is False for d in data["extras"])
     recs = res["recommendations"]
     assert 0 < len(recs) <= 5
     for r in recs:
@@ -145,6 +156,7 @@ def test_cancel_frees_slot(new_client, directions):
     slot_id = c.get(f"/api/specialists/{rec['specialist_id']}").json()["free_slots"][0]["id"]
     app = c.post("/api/applications", {"request_id": req["id"], "specialist_id": rec["specialist_id"],
                                        "slot_id": slot_id}).json()
+    assert app["specialist_id"] == rec["specialist_id"]
     with engine.connect() as conn:
         specialist_email = conn.execute(text("""SELECT u.email FROM specialist_profiles p
                                                  JOIN users u ON u.id = p.user_id WHERE p.id = :id"""),
@@ -155,6 +167,7 @@ def test_cancel_frees_slot(new_client, directions):
     cancelled = c.post(f"/api/applications/{app['id']}/cancel")
     assert cancelled.status_code == 200, cancelled.text
     assert cancelled.json()["status"] == "cancelled"
+    assert cancelled.json()["specialist_id"] == rec["specialist_id"]
     assert slot_id in [s["id"] for s in c.get(f"/api/specialists/{rec['specialist_id']}").json()["free_slots"]]
     after = log_path.read_text(encoding="utf-8")
     messages = after[len(before):].splitlines()
