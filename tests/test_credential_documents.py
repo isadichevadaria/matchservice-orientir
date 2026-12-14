@@ -192,6 +192,81 @@ def test_migration_preserves_existing_data(base_url):
         with pytest.raises(IntegrityError), conn.begin_nested():
             conn.exec_driver_sql("INSERT INTO applications VALUES (3, 42, 'accepted')")
 
+    with engine.begin() as conn:
+        _check_normalization_migration(conn)
+
+
+def _check_normalization_migration(conn):
+    migration = (Path(__file__).resolve().parents[1] / "db/migrations/006_normalize_schema.sql").read_text()
+    # Временные таблицы воспроизводят старую структуру, не затрагивая данные сервиса.
+    conn.exec_driver_sql("""
+        CREATE TEMP TABLE availability_slots (id bigint PRIMARY KEY, specialist_id bigint NOT NULL) ON COMMIT DROP;
+        CREATE TEMP TABLE applications (
+            id bigint PRIMARY KEY, request_id bigint, specialist_id bigint NOT NULL,
+            slot_id bigint NOT NULL REFERENCES availability_slots(id), status varchar(20)
+        ) ON COMMIT DROP;
+        CREATE INDEX ix_applications_spec ON applications (specialist_id, status);
+        CREATE TEMP TABLE directions (id bigint PRIMARY KEY, category varchar(30)) ON COMMIT DROP;
+        CREATE TEMP TABLE request_directions (
+            request_id bigint, direction_id bigint REFERENCES directions(id), is_primary boolean NOT NULL,
+            PRIMARY KEY (request_id, direction_id)
+        ) ON COMMIT DROP;
+        CREATE TEMP TABLE credentials (
+            id bigint PRIMARY KEY, kind varchar(20) NOT NULL, title text, year smallint,
+            start_date date, end_date date, is_current boolean NOT NULL DEFAULT false,
+            file_name text, file_key text, file_type text, file_size integer,
+            CONSTRAINT ck_credentials_work_period CHECK (
+                (start_date IS NULL AND end_date IS NULL AND NOT is_current)
+                OR (kind = 'experience' AND year IS NULL AND start_date IS NOT NULL
+                    AND ((is_current AND end_date IS NULL)
+                         OR (NOT is_current AND end_date IS NOT NULL AND end_date >= start_date)))
+            )
+        ) ON COMMIT DROP;
+        INSERT INTO availability_slots VALUES (11, 21), (12, 22);
+        INSERT INTO applications VALUES (1, 31, 21, 11, 'accepted'), (2, 32, 22, 12, 'new');
+        INSERT INTO directions VALUES (41, 'topic'), (42, 'method'), (43, 'technology'), (44, 'goal');
+        INSERT INTO request_directions VALUES (31, 41, true), (31, 42, false), (32, 43, true), (32, 44, false);
+        INSERT INTO credentials (id, kind, title, year, start_date, end_date, is_current,
+                                 file_name, file_key, file_type, file_size) VALUES
+            (1, 'education', 'Диплом', 2010, NULL, NULL, false,
+             'диплом.pdf', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.pdf', 'application/pdf', 123),
+            (2, 'experience', 'Текущая работа', NULL, '2020-01-01', NULL, true, NULL, NULL, NULL, NULL),
+            (3, 'experience', 'Прошлая работа', NULL, '2017-01-01', '2019-01-01', false, NULL, NULL, NULL, NULL),
+            (4, 'experience', 'Старая запись с годом', 2015, NULL, NULL, false, NULL, NULL, NULL, NULL);
+    """)
+    for update, message, drop_period_check in [
+        ("UPDATE applications SET specialist_id = 22 WHERE id = 1", "владельцем слота", False),
+        ("UPDATE request_directions SET is_primary = false WHERE direction_id = 41", "категорией", False),
+        ("UPDATE credentials SET is_current = false WHERE id = 2", "датами периода", True),
+        ("UPDATE credentials SET end_date = '2016-01-01' WHERE id = 3", "некорректный период", True),
+    ]:
+        with conn.begin_nested() as trial:
+            if drop_period_check:
+                conn.exec_driver_sql("ALTER TABLE credentials DROP CONSTRAINT ck_credentials_work_period")
+            conn.exec_driver_sql(update)
+            with pytest.raises(IntegrityError, match=message), conn.begin_nested():
+                conn.exec_driver_sql(migration, execution_options={"no_parameters": True})
+            trial.rollback()
+
+    queries = [
+        "SELECT id, request_id, slot_id, status FROM applications ORDER BY id",
+        "SELECT request_id, direction_id FROM request_directions ORDER BY request_id, direction_id",
+        "SELECT id, kind, title, year, start_date, end_date, file_name, file_key, file_type, file_size "
+        "FROM credentials ORDER BY id",
+    ]
+    before = [conn.exec_driver_sql(query).all() for query in queries]
+    for _ in range(2):
+        conn.exec_driver_sql(migration, execution_options={"no_parameters": True})
+        assert [conn.exec_driver_sql(query).all() for query in queries] == before
+    for table, removed in [
+        ("applications", "specialist_id"), ("request_directions", "is_primary"), ("credentials", "is_current"),
+    ]:
+        assert removed not in conn.exec_driver_sql(f"SELECT * FROM {table} LIMIT 0").keys()
+    with pytest.raises(IntegrityError), conn.begin_nested():
+        conn.exec_driver_sql("INSERT INTO credentials (id, kind, start_date) VALUES (5, 'education', '2020-01-01')")
+    conn.exec_driver_sql("DELETE FROM availability_slots WHERE id = 11")
+    assert conn.exec_driver_sql("SELECT id FROM applications ORDER BY id").scalars().all() == [2]
+
 
 def test_migration_upgrades_old_credentials_table(base_url):
     from app.db import engine
