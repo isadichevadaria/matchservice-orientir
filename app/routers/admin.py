@@ -90,9 +90,13 @@ def review(profile_id: int, data: ReviewIn, admin: dict = Depends(admin_only), d
 
 @router.post("/directions", status_code=201)
 def add_direction(data: DirectionIn, admin: dict = Depends(admin_only), db: Connection = Depends(get_db, scope="function")):
+    category = row(db, "SELECT specialist_type FROM direction_categories WHERE category = :c", c=data.category)
+    if not category or category["specialist_type"] != data.specialist_type:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Категория не соответствует типу специалиста")
     try:
-        return row(db, """INSERT INTO directions (specialist_type, category, name) VALUES (:t, :c, :n)
-                          RETURNING *""", t=data.specialist_type, c=data.category, n=data.name.strip())
+        direction = row(db, """INSERT INTO directions (category, name) VALUES (:c, :n)
+                               RETURNING *""", c=data.category, n=data.name.strip())
+        return {**direction, "specialist_type": category["specialist_type"]}
     except IntegrityError:
         raise HTTPException(status.HTTP_409_CONFLICT, "Направление с таким названием уже есть")
 
@@ -118,7 +122,9 @@ def stats(admin: dict = Depends(admin_only), db: Connection = Depends(get_db, sc
 
 @router.put("/directions/{direction_id}")
 def update_direction(direction_id: int, data: DirectionIn, admin: dict = Depends(admin_only), db: Connection = Depends(get_db, scope="function")):
-    old = row(db, "SELECT * FROM directions WHERE id=:id FOR UPDATE", id=direction_id)
+    old = row(db, """SELECT d.*, dc.specialist_type FROM directions d
+                      JOIN direction_categories dc ON dc.category = d.category
+                     WHERE d.id = :id FOR UPDATE OF d""", id=direction_id)
     if not old:
         raise HTTPException(404, "Направление не найдено")
     if (old['specialist_type'], old['category']) != (data.specialist_type, data.category):
@@ -127,6 +133,7 @@ def update_direction(direction_id: int, data: DirectionIn, admin: dict = Depends
     if len(name) < 2:
         raise HTTPException(400, "Введите название направления")
     try:
-        return row(db, "UPDATE directions SET name=:n WHERE id=:id RETURNING *", n=name, id=direction_id)
+        direction = row(db, "UPDATE directions SET name=:n WHERE id=:id RETURNING *", n=name, id=direction_id)
+        return {**direction, "specialist_type": old["specialist_type"]}
     except IntegrityError:
         raise HTTPException(409, "Направление с таким названием уже есть")

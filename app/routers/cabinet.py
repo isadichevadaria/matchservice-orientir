@@ -36,7 +36,9 @@ def get_profile(user: dict = Depends(specialist_only), db: Connection = Depends(
 
 @router.put("/profile")
 def save_profile(data: ProfileIn, user: dict = Depends(specialist_only), db: Connection = Depends(get_db, scope="function")):
-    valid = {r["id"] for r in rows(db, "SELECT id FROM directions WHERE specialist_type = :t AND id = ANY(:ids)",
+    valid = {r["id"] for r in rows(db, """SELECT d.id FROM directions d
+                                         JOIN direction_categories dc ON dc.category = d.category
+                                        WHERE dc.specialist_type = :t AND d.id = ANY(:ids)""",
                                     t=data.specialist_type, ids=data.direction_ids)}
     pid = _profile_id(db, user, required=False)
     if pid:

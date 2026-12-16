@@ -19,7 +19,9 @@ WITH u AS (
          (ARRAY['online', 'both', 'offline'])[1 + (random() * 2)::int], 'verified' FROM u RETURNING id
 ), d AS (
   INSERT INTO specialist_directions
-  SELECT p.id, d.id FROM p JOIN directions d ON d.specialist_type = 'psychologist' WHERE random() < 0.35
+  SELECT p.id, d.id FROM p CROSS JOIN directions d
+    JOIN direction_categories dc ON dc.category = d.category
+   WHERE dc.specialist_type = 'psychologist' AND random() < 0.35
   ON CONFLICT DO NOTHING
 )
 INSERT INTO availability_slots (specialist_id, starts_at, ends_at)

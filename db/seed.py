@@ -77,10 +77,12 @@ def seed(n_psy: int = 24, n_mentor: int = 20, rng_seed: int = 26, upload_dir: Pa
     with engine.begin() as db:
         ids: dict = {}
         for (stype, cat), names in DIRECTIONS.items():
+            execute(db, "INSERT INTO direction_categories (category, specialist_type) VALUES (:c, :t)",
+                    c=cat, t=stype)
             for n in names:
                 ids.setdefault((stype, cat), []).append(scalar(
-                    db, "INSERT INTO directions (specialist_type, category, name) VALUES (:t, :c, :n) RETURNING id",
-                    t=stype, c=cat, n=n))
+                    db, "INSERT INTO directions (category, name) VALUES (:c, :n) RETURNING id",
+                    c=cat, n=n))
 
         admin_id = scalar(db, """INSERT INTO users (email, password_hash, role, full_name, consent_pd_at)
                                  VALUES ('admin@demo.ru', :h, 'admin', 'Администратор сервиса', now()) RETURNING id""",

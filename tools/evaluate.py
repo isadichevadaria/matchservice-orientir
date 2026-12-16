@@ -53,7 +53,8 @@ def main():
     rng = random.Random(2026)
     now = timezone.now()
     with engine.begin() as db:
-        dirs = rows(db, "SELECT id, specialist_type, category FROM directions")
+        dirs = rows(db, """SELECT d.id, dc.specialist_type, d.category FROM directions d
+                            JOIN direction_categories dc ON dc.category = d.category ORDER BY d.id""")
         catalog = {t: load_profiles(db, t, now, now.date() + timedelta(days=40)) for t in ("psychologist", "mentor")}
     agg = {k: {m: [] for m in ("x1", "x2", "days", "price", "full_cover")} for k in ("algo", "by_price", "by_exp")}
     empty, recovered, nonempty = 0, 0, 0

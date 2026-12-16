@@ -6,7 +6,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;   -- запрет пересечен�
 
 DROP TABLE IF EXISTS applications, availability_slots, recommendations,
     criterion_weights, request_directions, match_requests,
-    specialist_directions, directions, verification_reviews, credentials,
+    specialist_directions, directions, direction_categories, verification_reviews, credentials,
     specialist_profiles, users CASCADE;
 
 -- ---------- участники и проверка квалификации ----------
@@ -72,11 +72,15 @@ CREATE TABLE verification_reviews (
 );
 
 -- ---------- справочник направлений ----------
+CREATE TABLE direction_categories (
+    category         varchar(30) PRIMARY KEY
+                     CHECK (category IN ('topic', 'method', 'area', 'technology', 'goal')),
+    specialist_type  varchar(20) NOT NULL CHECK (specialist_type IN ('psychologist', 'mentor'))
+);
+
 CREATE TABLE directions (
     id               bigserial    PRIMARY KEY,
-    specialist_type  varchar(20)  NOT NULL CHECK (specialist_type IN ('psychologist', 'mentor')),
-    category         varchar(30)  NOT NULL
-                     CHECK (category IN ('topic', 'method', 'area', 'technology', 'goal')),
+    category         varchar(30)  NOT NULL REFERENCES direction_categories (category),
     name             varchar(150) NOT NULL UNIQUE
 );
 

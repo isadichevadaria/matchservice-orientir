@@ -195,6 +195,65 @@ def test_migration_preserves_existing_data(base_url):
     with engine.begin() as conn:
         _check_normalization_migration(conn)
 
+    with engine.begin() as conn:
+        _check_direction_categories_migration(conn)
+
+
+def _check_direction_categories_migration(conn):
+    migration = (Path(__file__).resolve().parents[1] / "db/migrations/007_direction_categories.sql").read_text()
+    # Отдельная схема позволяет проверить создание нового справочника и не менять таблицы сервиса.
+    with conn.begin_nested() as isolated:
+        schema = "migration_directions_" + uuid4().hex
+        conn.exec_driver_sql(f"CREATE SCHEMA {schema}")
+        conn.exec_driver_sql(f"SET LOCAL search_path TO {schema}")
+        conn.exec_driver_sql("""
+            CREATE TABLE directions (
+                id bigserial PRIMARY KEY,
+                specialist_type varchar(20) NOT NULL CHECK (specialist_type IN ('psychologist', 'mentor')),
+                category varchar(30) NOT NULL CHECK (category IN ('topic', 'method', 'area', 'technology', 'goal')),
+                name varchar(150) NOT NULL UNIQUE
+            );
+            CREATE TABLE saved_direction_links (direction_id bigint REFERENCES directions(id));
+            INSERT INTO directions (specialist_type, category, name) VALUES
+                ('psychologist', 'topic', 'Выгорание'), ('psychologist', 'method', 'КПТ'),
+                ('mentor', 'area', 'Разработка'), ('mentor', 'technology', 'Python'),
+                ('mentor', 'goal', 'Смена профессии');
+            INSERT INTO saved_direction_links VALUES (1), (2), (5);
+        """)
+        before = conn.exec_driver_sql("SELECT id, specialist_type, category, name FROM directions ORDER BY id").all()
+        for update, message in [
+            ("UPDATE directions SET specialist_type = 'mentor' WHERE category = 'method'", "не соответствует категории"),
+            ("UPDATE directions SET category = 'unknown' WHERE id = 1", "неизвестная категория"),
+        ]:
+            with conn.begin_nested() as trial:
+                conn.exec_driver_sql("ALTER TABLE directions DROP CONSTRAINT directions_category_check")
+                conn.exec_driver_sql(update)
+                with pytest.raises(IntegrityError, match=message), conn.begin_nested():
+                    conn.exec_driver_sql(migration, execution_options={"no_parameters": True})
+                trial.rollback()
+
+        for _ in range(2):
+            conn.exec_driver_sql(migration, execution_options={"no_parameters": True})
+            current = conn.exec_driver_sql("""SELECT d.id, dc.specialist_type, d.category, d.name
+                FROM directions d JOIN direction_categories dc ON dc.category = d.category ORDER BY d.id""").all()
+            assert current == before
+            assert conn.exec_driver_sql("SELECT count(*) FROM direction_categories").scalar() == 5
+            assert conn.exec_driver_sql("SELECT direction_id FROM saved_direction_links ORDER BY direction_id").scalars().all() == [1, 2, 5]
+        assert set(conn.exec_driver_sql("SELECT * FROM directions LIMIT 0").keys()) == {'id', 'category', 'name'}
+
+        with conn.begin_nested() as trial:
+            conn.exec_driver_sql("UPDATE direction_categories SET specialist_type = 'mentor' WHERE category = 'topic'")
+            with pytest.raises(IntegrityError, match="неподходящим типом"), conn.begin_nested():
+                conn.exec_driver_sql(migration, execution_options={"no_parameters": True})
+            trial.rollback()
+        with pytest.raises(IntegrityError), conn.begin_nested():
+            conn.exec_driver_sql("INSERT INTO directions (category, name) VALUES ('unknown', 'Неизвестная категория')")
+        with pytest.raises(IntegrityError), conn.begin_nested():
+            conn.exec_driver_sql("DELETE FROM direction_categories WHERE category = 'topic'")
+        next_id = conn.exec_driver_sql("INSERT INTO directions (category, name) VALUES ('area', 'Новое направление') RETURNING id").scalar()
+        assert next_id > max(r[0] for r in before)
+        isolated.rollback()
+
 
 def _check_normalization_migration(conn):
     migration = (Path(__file__).resolve().parents[1] / "db/migrations/006_normalize_schema.sql").read_text()

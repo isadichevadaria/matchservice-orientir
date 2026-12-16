@@ -63,7 +63,9 @@ def create_and_match(db: Connection, user_id: int, data) -> dict:
     date_to = data.date_to or (date_from + timedelta(days=config.HORIZON_DAYS))
 
     # направления должны относиться к выбранному типу специалиста и нужной категории
-    known = {r["id"]: r for r in rows(db, "SELECT id, category FROM directions WHERE specialist_type = :t",
+    known = {r["id"]: r for r in rows(db, """SELECT d.id, d.category FROM directions d
+                                             JOIN direction_categories dc ON dc.category = d.category
+                                            WHERE dc.specialist_type = :t""",
                                        t=data.specialist_type)}
     main = {d for d in data.directions if d in known and known[d]["category"] in MAIN_CATEGORIES}
     extra = {d for d in data.extras if d in known and known[d]["category"] in EXTRA_CATEGORIES}

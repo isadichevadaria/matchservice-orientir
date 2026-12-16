@@ -4,12 +4,32 @@ def test_direction_update(base_url, anon):
     admin=login(base_url,'admin@demo.ru','admin12345')
     import time
     name='Проверка '+str(time.time_ns())
+    for specialist_type, categories in [
+        ('psychologist', {'topic', 'method'}),
+        ('mentor', {'area', 'technology', 'goal'}),
+    ]:
+        catalog = anon.get('/api/directions?specialist_type=' + specialist_type)
+        assert catalog.status_code == 200
+        assert {d['category'] for d in catalog.json()} == categories
+        assert all(d['specialist_type'] == specialist_type for d in catalog.json())
+        assert all(set(d) == {'id', 'specialist_type', 'category', 'name'} for d in catalog.json())
+    wrong = admin.post('/api/admin/directions', {'specialist_type':'mentor','category':'method','name':name})
+    assert wrong.status_code == 400
+    assert 'Категория не соответствует' in wrong.json()['detail']
     r=admin.post('/api/admin/directions', {'specialist_type':'mentor','category':'area','name':name})
     assert r.status_code==201,r.text
+    created = r.json()
+    assert created['specialist_type'] == 'mentor' and created['category'] == 'area'
+    assert created['name'] == name
+    assert admin.post('/api/admin/directions', {'specialist_type':'mentor','category':'area','name':name}).status_code == 409
     path='/api/admin/directions/'+str(r.json()['id'])
     assert anon.put(path, {'specialist_type':'mentor','category':'area','name':name+' 2'}).status_code==401
     r=admin.put(path, {'specialist_type':'mentor','category':'area','name':name+' 2'})
     assert r.status_code==200 and r.json()['name']==name+' 2'
+    assert r.json()['id'] == created['id']
+    assert r.json()['specialist_type'] == 'mentor' and r.json()['category'] == 'area'
+    assert any(d['id'] == created['id'] and d['name'] == name+' 2'
+               for d in anon.get('/api/directions?specialist_type=mentor').json())
 
 def test_demo_payment_lifecycle(new_client, directions, base_url):
     from .test_api import make_request

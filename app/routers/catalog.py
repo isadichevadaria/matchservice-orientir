@@ -15,10 +15,11 @@ router = APIRouter(prefix="/api", tags=["catalog"])
 
 @router.get("/directions")
 def list_directions(specialist_type: Optional[str] = None, db: Connection = Depends(get_db, scope="function")):
-    sql = "SELECT id, specialist_type, category, name FROM directions"
+    sql = """SELECT d.id, dc.specialist_type, d.category, d.name FROM directions d
+               JOIN direction_categories dc ON dc.category = d.category"""
     if specialist_type:
-        return rows(db, sql + " WHERE specialist_type = :t ORDER BY category, name", t=specialist_type)
-    return rows(db, sql + " ORDER BY specialist_type, category, name")
+        return rows(db, sql + " WHERE dc.specialist_type = :t ORDER BY d.category, d.name", t=specialist_type)
+    return rows(db, sql + " ORDER BY dc.specialist_type, d.category, d.name")
 
 
 def profile_details(db: Connection, profile_id: int, date_from: Optional[date] = None,

@@ -146,11 +146,16 @@ class applications #FFE6CC {
 
 ' ---------- справочник направлений ----------
 
+class direction_categories #FFF2CC {
+  ● category : varchar(30) «PK»
+  --
+  specialist_type : varchar(20)
+}
+
 class directions #FFF2CC {
   ● id : bigint «PK»
   --
-  specialist_type : varchar(20)
-  category : varchar(30)
+  <color:#C9A400>category : varchar(30) «FK»</color>
   name : varchar(150) «UQ»
 }
 
@@ -180,6 +185,7 @@ applications::slot_id "0..*" --> "1" availability_slots::id #E07B00
 
 request_directions::direction_id "0..*" --> "1" directions::id #C9A400
 specialist_directions::direction_id "0..*" --> "1" directions::id #C9A400
+directions::category "0..*" --> "1" direction_categories::category #C9A400
 
 skinparam NoteFontSize 10
 skinparam NoteBackgroundColor #FFFFFF

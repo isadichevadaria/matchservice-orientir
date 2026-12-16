@@ -99,6 +99,20 @@ async function decide(id, decision) {
   }
 }
 let dirList = [];
+const directionCategoriesByType = {
+  psychologist: ["topic", "method"],
+  mentor: ["area", "technology", "goal"],
+};
+function updateDirectionCategories() {
+  const allowed = directionCategoriesByType[dirForm.elements.specialist_type.value];
+  const category = dirForm.elements.category;
+  for (const option of category.options) {
+    option.hidden = option.disabled = !allowed.includes(option.value);
+  }
+  if (!allowed.includes(category.value)) category.value = allowed[0];
+}
+dirForm.elements.specialist_type.onchange = updateDirectionCategories;
+updateDirectionCategories();
 async function loadDirs() {
   const list = await API.get("/api/directions");
   dirList = list;
@@ -106,7 +120,7 @@ async function loadDirs() {
     <td class="text-end"><button class="btn btn-sm btn-outline-primary" onclick="editDir(${d.id})">Изменить</button> <button class="btn btn-sm btn-link text-danger" onclick="delDir(${d.id})">удалить</button></td></tr>`).join("");
 }
 dirForm.onsubmit = async (e) => { e.preventDefault();
-  try { await API.post("/api/admin/directions", Object.fromEntries(new FormData(dirForm))); dirForm.reset(); toast("Направление добавлено"); loadDirs(); }
+  try { await API.post("/api/admin/directions", Object.fromEntries(new FormData(dirForm))); dirForm.reset(); updateDirectionCategories(); toast("Направление добавлено"); loadDirs(); }
   catch (err) { toast(err.message, "danger"); } };
 function editDir(id) { const d = dirList.find(x => x.id === id); document.getElementById('editId').value=id; document.getElementById('editName').value=d.name; bootstrap.Modal.getOrCreateInstance(document.getElementById('editModal')).show(); }
 document.getElementById('editForm').onsubmit=async e=>{e.preventDefault(); const id=Number(document.getElementById('editId').value); const d=dirList.find(x=>x.id===id); try { await API.put(`/api/admin/directions/${id}`, {specialist_type:d.specialist_type,category:d.category,name:document.getElementById('editName').value}); bootstrap.Modal.getInstance(document.getElementById('editModal')).hide(); toast('Название обновлено'); loadDirs(); } catch(err){toast(err.message,'danger');}};
