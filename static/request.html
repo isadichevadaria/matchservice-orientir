@@ -129,7 +129,7 @@ toStep2.onclick = () => {
 back.onclick = () => setStep(1);
 const toggleOfflineNote = () => offlineNote.classList.toggle("d-none", ff.value === "online");
 ff.onchange = toggleOfflineNote;
-document.querySelectorAll("input[name=stype]").forEach(r => r.onchange = () => { prefill = null; loadType(r.value); });
+document.querySelectorAll("input[name=stype]").forEach(r => r.onchange = () => { prefill = null; setStep(1); loadType(r.value); });
 
 form.onsubmit = async (e) => {
   e.preventDefault();

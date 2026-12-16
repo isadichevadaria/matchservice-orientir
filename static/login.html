@@ -48,7 +48,8 @@
 <script src="/vendor/bootstrap.bundle.min.js"></script><script src="/js/app.js"></script>
 <script>
   renderNav("");
-  const home = (u) => qs("next") || ({ client: "/index.html", specialist: "/specialist.html", admin: "/admin.html" })[u.role];
+  const home = (u) => u.role === "client" ? qs("next") || "/index.html"
+    : ({ specialist: "/specialist.html", admin: "/admin.html" })[u.role];
   tabLogin.onsubmit = async (e) => {
     e.preventDefault();
     try { const d = await API.post("/api/auth/login", Object.fromEntries(new FormData(tabLogin))); API.save(d); location.href = home(d.user); }

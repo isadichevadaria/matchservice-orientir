@@ -78,6 +78,7 @@ def create_and_match(db: Connection, user_id: int, data) -> dict:
               ranks=dict(data.ranks or {}))
     result = match(q, load_profiles(db, data.specialist_type, now, date_to), now=now)
 
+    # Сохраняем результат подбора: оценки и объяснение при повторном открытии не пересчитываются.
     request_id = scalar(db, """
         INSERT INTO match_requests (user_id, specialist_type, max_price, session_format,
                                     min_experience, date_from, date_to, hint)

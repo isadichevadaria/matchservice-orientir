@@ -12,6 +12,7 @@ def profiles(n):
     r=random.Random(2026)
     return [Profile(i,str(i),'psychologist',r.random()>.1,r.randint(15,55)*100,r.choice(['online','both','offline']),r.randint(0,20),set(r.sample(range(1,7),r.randint(1,6))),set(r.sample(range(11,15),r.randint(1,4))),[NOW+timedelta(days=r.randint(1,18),hours=2)]) for i in range(n)]
 def reference(q, ps):
+    """Отдельный расчет по формулам для проверки результатов функции match."""
     period_start = max(NOW.date(), q.date_from)
     valid = [
         p for p in ps
@@ -39,6 +40,7 @@ def reference(q, ps):
     return sorted(vals,key=lambda t:(-round(t[1],10),-t[2],t[3]))[:5],len(valid)
 def main():
     result=[]; comparisons=0; maxerr=0; quality=[]
+    # Проверка результатов: сравниваем состав, порядок кандидатов и итоговые оценки.
     ps=profiles(400)
     shift = timedelta(days=20)
     future_profiles = [replace(p, free_slots=[s + shift for s in p.free_slots]) for p in ps]
@@ -55,6 +57,7 @@ def main():
         for c,e in zip(got.candidates,expected): maxerr=max(maxerr,abs(c.total-e[1])); comparisons+=1
         if got.candidates: quality.append(statistics.mean(c.scores['directions'] for c in got.candidates))
     assert maxerr < 1e-10
+    # Измерение времени match без генерации профилей, SQL и HTTP; первый вызов - прогрев.
     for n in [100,500,1000,5000,10000]:
         ps=profiles(n); match(Q,ps,NOW); times=[]
         for _ in range(30):
