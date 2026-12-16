@@ -1,8 +1,3 @@
- Container matchservice-orientir-db-1 Running 
- Container matchservice-orientir-db-1 Waiting 
- Container matchservice-orientir-db-1 Healthy 
- Container matchservice-orientir-app-run-236cf44361ed Creating 
- Container matchservice-orientir-app-run-236cf44361ed Created 
 ============================= test session starts ==============================
 platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /usr/local/bin/python
 rootdir: /srv
@@ -97,16 +92,16 @@ tests/test_notifications.py::test_smtp_error_preserves_notification_in_log[error
 tests/test_notifications.py::test_smtp_error_preserves_notification_in_log[error1] PASSED
 tests/test_notifications.py::test_smtp_error_preserves_notification_in_log[error2] PASSED
 tests/test_performance.py::test_matching_time_with_1000_profiles[100] 
-Производительность: {'profiles': 100, 'runs': 30, 'mean_s': 0.035, 'median_s': 0.034, 'p95_s': 0.038, 'max_s': 0.066, 'admissible': 34}
+Производительность: {'profiles': 100, 'runs': 30, 'mean_s': 0.037, 'median_s': 0.036, 'p95_s': 0.046, 'max_s': 0.069, 'admissible': 29}
 PASSED
 tests/test_performance.py::test_matching_time_with_1000_profiles[500] 
-Производительность: {'profiles': 500, 'runs': 30, 'mean_s': 0.065, 'median_s': 0.062, 'p95_s': 0.075, 'max_s': 0.103, 'admissible': 185}
+Производительность: {'profiles': 500, 'runs': 30, 'mean_s': 0.065, 'median_s': 0.063, 'p95_s': 0.073, 'max_s': 0.099, 'admissible': 165}
 PASSED
 tests/test_performance.py::test_matching_time_with_1000_profiles[1000] 
-Производительность: {'profiles': 1000, 'runs': 30, 'mean_s': 0.106, 'median_s': 0.1, 'p95_s': 0.134, 'max_s': 0.138, 'admissible': 378}
+Производительность: {'profiles': 1000, 'runs': 30, 'mean_s': 0.105, 'median_s': 0.099, 'p95_s': 0.134, 'max_s': 0.139, 'admissible': 372}
 PASSED
 tests/test_performance.py::test_matching_time_with_1000_profiles[5000] 
-Производительность: {'profiles': 5000, 'runs': 30, 'mean_s': 0.46, 'median_s': 0.445, 'p95_s': 0.513, 'max_s': 0.752, 'admissible': 1893}
+Производительность: {'profiles': 5000, 'runs': 30, 'mean_s': 0.446, 'median_s': 0.44, 'p95_s': 0.517, 'max_s': 0.608, 'admissible': 1933}
 PASSED
 tests/test_review_fixes.py::test_accept_and_reject_return_200 PASSED
 tests/test_review_fixes.py::test_profile_without_document_cannot_be_verified PASSED
@@ -135,4 +130,4 @@ tests/test_stale_recommendations.py::test_reapproved_profile_must_still_match_re
 tests/test_stale_recommendations.py::test_reapproved_profile_must_still_match_request[changes3-\u0424\u043e\u0440\u043c\u0430\u0442 \u0440\u0430\u0431\u043e\u0442\u044b] PASSED
 
 ----------- generated xml file: /srv/tests/reports/pytest_report.xml -----------
-======================== 114 passed in 67.14s (0:01:07) ========================
+======================== 114 passed in 65.88s (0:01:05) ========================
